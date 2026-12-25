@@ -1,0 +1,7 @@
+/* Results screen. Everything is nested under one class, so screens never restyle each other.
+   Rules that override inline styles need !important; that is deliberate. */
+.screen-results {
+  .rs button:focus-visible,.rs a:focus-visible{outline:3px solid #d92818;outline-offset:3px}
+  .rs{--b:clamp(170px,30vh,270px);--p:clamp(92px,17vh,150px)}
+  @media (max-width:640px){.rs{--p:96px}.rs-set,.rs-words{display:none!important}.rs-pod{gap:10px!important}}
+}

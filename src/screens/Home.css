@@ -1,0 +1,12 @@
+/* Home screen. Everything is nested under one class, so screens never restyle each other.
+   Rules that override inline styles need !important; that is deliberate. */
+@keyframes drop{from{opacity:0;transform:translateY(-6px)}}
+.screen-home {
+  a{color:#151515}a:hover{color:#d92818}
+  button,a{-webkit-tap-highlight-color:transparent}
+  button:focus-visible,a:focus-visible{outline:3px solid #d92818;outline-offset:3px}
+  .drop{animation:drop .18s ease-out}
+  .pick{background:none}.pick:hover{background:#f5f5f5}
+  .pick[aria-selected="true"],.pick[aria-pressed="true"]{background:#ededed}
+  @media (prefers-reduced-motion:reduce){.drop{animation:none}}
+}

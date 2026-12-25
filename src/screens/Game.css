@@ -1,0 +1,9 @@
+/* Game screen. Everything is nested under one class, so screens never restyle each other.
+   Rules that override inline styles need !important; that is deliberate. */
+.screen-game {
+  .gm{--g:min(calc(100vh - 206px),calc(100vw - 660px),780px)}
+  .gm button:focus-visible,.gm a:focus-visible{outline:3px solid #d92818;outline-offset:3px}
+  @media (hover:hover){.gm-grid{cursor:none}}
+  @media (max-width:1100px){.gm{--g:min(calc(100vw - 24px),calc(100vh - 190px),680px)}.gm-cols{display:grid!important;grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important;max-width:760px;margin:0 auto;width:100%}.gm-play{min-height:0!important;grid-column:1/-1;order:-1;padding:16px 12px 8px!important}.gm-side{border:0!important;padding:20px 24px 110px!important}.gm-clock{position:fixed!important;left:0;right:0;bottom:18px;z-index:4}}
+  @media (max-width:640px){.gm-cols{grid-template-columns:minmax(0,1fr)!important}.gm-side{padding:16px 20px 20px!important}.gm-words{order:2;padding-bottom:120px!important}.gm-badge{transform:scale(.74);transform-origin:0 0}.gm-set{display:none!important}.gm-clock>div{height:56px!important;padding:0 20px!important;gap:12px!important}.gm-clock>div>span:last-child{font-size:27px!important}}
+}

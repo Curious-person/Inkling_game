@@ -1,0 +1,188 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Game lobby</title>
+<script src="./support.js"></script>
+<script src="./gsap.min.js"></script>
+<script src="./setup-media.js"></script>
+<script src="./lobby.js"></script>
+<script src="./game.js"></script>
+<script src="./results.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Grandstander:wght@100&family=Manrope:wght@400;500;600;700;800&display=swap">
+<style>
+body{margin:0;background:#fff}
+.lobby button:focus-visible,.lobby a:focus-visible,.lobby input:focus-visible{outline:3px solid #d92818;outline-offset:3px}
+@media (hover:hover){.lobby{cursor:none}.lobby [data-ui]{cursor:default}.lobby button,.lobby a{cursor:pointer}.lobby input{cursor:text}}
+@media (max-width:1140px){.lobby-grid{grid-template-columns:minmax(0,1fr)!important;grid-template-rows:auto auto auto auto!important;justify-items:center;gap:22px!important;padding:20px 16px 28px!important}.lobby-grid>*{grid-column:1!important;grid-row:auto!important;max-width:440px!important;box-sizing:border-box;width:100%}.lobby-dish{order:1;justify-self:center}.lobby-crew{order:2}.lobby-go{order:3;align-items:center!important}.lobby-crew,.lobby-go{width:100%!important;justify-self:center!important}.lobby-go>*{justify-content:center!important}.lobby-tip{order:4}.lobby-set{display:none!important}}
+@media (max-width:640px){.lobby-badge{transform:scale(.72);transform-origin:0 0}.lobby-host{transform:scale(.72)}.lobby-host span{font-size:22px!important}}
+</style>
+</helmet>
+<sc-if value="{{waiting}}" hint-placeholder-val="{{ true }}">
+<main class="lobby" ref="{{stageRef}}" style="position: relative; isolation: isolate; min-height: 100vh; overflow: hidden; display: flex; flex-direction: column; background: #ffffff; color: #151515; font-family: Manrope, 'Helvetica Neue', sans-serif; user-select: none; -webkit-user-select: none">
+<div ref="{{bankRef}}" hidden=""><img src="./avatar-cap.png" data-id="cap" alt=""><img src="./avatar-curls.png" data-id="curls" alt=""><img src="./avatar-bun.png" data-id="bun" alt=""><img src="./avatar-specs.png" data-id="specs" alt=""><img src="./avatar-phones.png" data-id="phones" alt=""><img src="./avatar-scarf.png" data-id="scarf" alt=""><img src="./avatar-beanie.png" data-id="beanie" alt=""><img src="./avatar-waves.png" data-id="waves" alt=""></div>
+<header style="display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 60px; box-sizing: border-box; padding: 8px 40px 8px 20px; border-bottom: 1px solid #e6e6e6">
+<p style="margin: 0; display: flex; gap: 6px; font-size: 17px; font-weight: 700"><span>Inkling</span><span style="color: #6b6b6b; font-weight: 500">Lobby</span></p>
+<p class="lobby-set" style="margin: 0; font-size: 15px; font-weight: 500; color: #636363">{{settings}}</p>
+</header>
+<div class="lobby-grid" style="flex: 1; box-sizing: border-box; display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); grid-template-rows: 1fr auto; gap: 24px 32px; padding: 36px 40px">
+<section style="position: relative; z-index: 2; grid-column: 1; grid-row: 1; max-width: 320px; display: flex; flex-direction: column; gap: 20px">
+<h1 ref="{{titleRef}}" aria-live="polite" style="margin: 0; font-family: Grandstander, 'Comic Neue', cursive; font-weight: 100; font-size: clamp(44px, 4.6vw, 64px); line-height: 1.02; letter-spacing: -0.02em; text-wrap: balance">{{title}}</h1>
+<div data-ui="true" style="display: flex; flex-direction: column; gap: 8px">
+<label for="invite" style="font-size: 15px; font-weight: 700">Share this link</label>
+<div style="display: flex; gap: 8px">
+<input ref="{{linkRef}}" id="invite" type="text" readonly="" value="{{link}}" style="flex: 1; min-width: 0; box-sizing: border-box; height: 48px; padding: 0 14px; border: 1px solid #cfcfcf; border-radius: 12px; background: #ffffff; color: #151515; font-family: inherit; font-size: 15px; font-weight: 500">
+<button type="button" onClick="{{copy}}" style="flex: none; min-width: 84px; height: 48px; padding: 0 16px; border: 0; border-radius: 12px; background: #151515; color: #ffffff; font-family: inherit; font-size: 15px; font-weight: 700">{{copyText}}</button>
+</div>
+<p aria-live="polite" style="margin: 0; min-height: 20px; font-size: 14px; line-height: 1.45; color: #636363">{{linkNote}}</p>
+</div>
+</section>
+<div class="lobby-dish" style="grid-column: 2; grid-row: 1 / span 2; align-self: center; max-width: none!important; width: min(88vw, calc(100vh - 140px), 740px); min-width: 300px">
+<div ref="{{radarRef}}" role="img" aria-label="{{radarLabel}}" style="position: relative; width: 100%; aspect-ratio: 1; touch-action: none">
+<div ref="{{sweepRef}}" style="position: absolute; inset: 0; border-radius: 50%; background: conic-gradient(from 0deg, {{redFaint}} 0deg, {{redSoft}} 200deg, {{redDeep}} 360deg)"></div>
+<div style="position: absolute; inset: 17%; border: 1px solid rgba(255, 255, 255, 0.85); border-radius: 50%"></div>
+<div style="position: absolute; inset: 0; border: 1px solid {{redSoft}}; border-radius: 50%; box-sizing: border-box"></div>
+<div class="lobby-host" style="position: absolute; z-index: 2; left: 50%; top: 50%; width: 180px; transform-origin: 50% 66px; margin: -66px 0 0 -90px; display: flex; flex-direction: column; align-items: center; gap: 6px">
+<img src="{{hostSrc}}" alt="" draggable="false" style="box-sizing: border-box; display: block; width: 132px; height: 132px; border: 6px solid #ffffff; border-radius: 50%">
+<span style="font-size: 18px; font-weight: 700; text-align: center">{{host}}</span>
+</div>
+</div>
+</div>
+<section class="lobby-crew" aria-label="Players" style="position: relative; z-index: 2; grid-column: 3; grid-row: 1; justify-self: end; width: 220px; display: flex; flex-direction: column; gap: 10px">
+<h2 style="margin: 0; font-size: 15px; font-weight: 700">{{count}}</h2>
+<ul style="display: flex; flex-direction: column; gap: 8px; margin: 0; padding: 0; list-style: none">
+<sc-for list="{{players}}" as="p" hint-placeholder-count="1"><li style="display: flex; align-items: center; gap: 10px; font-size: 16px; font-weight: 600"><span style="width: 34px; height: 14px; border-radius: 3px; background: {{p.color}}; transform: skewX(-12deg)"></span><span style="flex: 1">{{p.name}}</span><span style="font-size: 14px; font-weight: 500; color: #636363">{{p.role}}</span></li></sc-for>
+</ul>
+</section>
+<p class="lobby-tip" style="position: relative; z-index: 2; grid-column: 1; grid-row: 2; align-self: end; margin: 0; max-width: 270px; font-size: 16px; line-height: 1.5; font-weight: 500">Try your highlighter: drag anywhere. Ink fades after 5 seconds.</p>
+<div class="lobby-go" style="position: relative; z-index: 2; grid-column: 3; grid-row: 2; justify-self: end; align-self: end; display: flex; flex-direction: column; align-items: flex-end; gap: 12px">
+<sc-if value="{{asking}}" hint-placeholder-val="{{ false }}"><div data-ui="true" role="alertdialog" aria-labelledby="cancel-q" style="box-sizing: border-box; width: min(320px, 100%); display: flex; flex-direction: column; gap: 14px; padding: 20px; border: 1px solid #151515; border-radius: 16px; background: #ffffff">
+<p id="cancel-q" style="margin: 0; font-size: 16px; line-height: 1.45; font-weight: 600">Cancel this game? The link will stop working{{others}}.</p>
+<div style="display: flex; flex-wrap: wrap; gap: 8px"><button ref="{{keepRef}}" type="button" onClick="{{keep}}" style="flex: 1; min-height: 48px; padding: 0 14px; border: 0; border-radius: 24px; background: #151515; color: #ffffff; font-family: inherit; font-size: 15px; font-weight: 700; white-space: nowrap">Keep waiting</button>
+<sc-if value="{{inFlow}}" hint-placeholder-val="{{ false }}"><button type="button" onClick="{{quit}}" style="flex: 1; min-height: 48px; padding: 0 14px; border: 1px solid #cfcfcf; border-radius: 24px; background: #ffffff; color: #151515; font-family: inherit; font-size: 15px; font-weight: 600; white-space: nowrap">Cancel game</button></sc-if>
+<sc-if value="{{alone}}" hint-placeholder-val="{{ true }}"><a href="Setup.dc.html" style="flex: 1; display: flex; align-items: center; justify-content: center; box-sizing: border-box; min-height: 48px; padding: 0 14px; border: 1px solid #cfcfcf; border-radius: 24px; color: #151515; font-size: 15px; font-weight: 600; text-decoration: none; white-space: nowrap">Cancel game</a></sc-if></div>
+</div></sc-if>
+<sc-if value="{{buttons}}" hint-placeholder-val="{{ false }}"><div data-ui="true" style="display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 10px">
+<sc-if value="{{canCancel}}" hint-placeholder-val="{{ false }}"><button ref="{{cancelRef}}" type="button" onClick="{{ask}}" style="min-height: 56px; padding: 0 24px; border: 1px solid #cfcfcf; border-radius: 28px; background: #ffffff; color: #151515; font-family: inherit; font-size: 17px; font-weight: 600">Cancel</button></sc-if>
+<sc-if value="{{canGo}}" hint-placeholder-val="{{ false }}"><button ref="{{goRef}}" type="button" onClick="{{go}}" style="min-height: 56px; padding: 0 28px; border: 0; border-radius: 28px; background: #151515; color: #ffffff; font-family: inherit; font-size: 17px; font-weight: 700; white-space: nowrap">Continue to game</button></sc-if>
+</div></sc-if>
+</div>
+</div>
+<canvas ref="{{inkRef}}" aria-hidden="true" style="position: absolute; inset: 0; width: 100%; height: 100%; z-index: 1; pointer-events: none"></canvas>
+<div aria-hidden="true" style="position: absolute; inset: 0; z-index: 2; overflow: hidden; pointer-events: none">
+<sc-for list="{{pointers}}" as="c" hint-placeholder-count="1"><div data-cursor="{{c.id}}" ref="{{c.ref}}" style="position: absolute; left: 0; top: 0; width: 0; height: 0; opacity: 0"><div class="lobby-badge" style="width: 0; height: 0">
+<div data-badge="true" style="position: absolute; left: 0; top: 0; width: max-content; display: flex; flex-direction: column; align-items: center"><sc-if value="{{c.pic}}" hint-placeholder-val="{{ false }}"><span data-ripple="true" style="position: absolute; left: 50%; top: 0; width: 62px; height: 62px; margin-left: -31px; border-radius: 14px; background: {{c.color}}; opacity: 0"></span><img src="{{c.src}}" alt="" style="position: relative; box-sizing: border-box; display: block; width: 62px; height: 62px; margin-bottom: -8px; border: 4px solid {{c.color}}; border-radius: 14px"></sc-if><span style="position: relative; padding: 1px 9px 2px; border-radius: 9px; background: {{c.color}}; color: {{c.text}}; font-size: 13px; font-weight: 700; white-space: nowrap">{{c.name}}</span></div>
+<div data-arrow="true" style="position: absolute; left: 0; top: 0; width: 0; height: 0"><svg width="44" height="44" viewBox="0 0 44 44" style="position: absolute; left: -40px; top: -4px; overflow: visible"><path d="M40 4 L4 14.5 L21 23 L27 41 Z" fill="{{c.color}}" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke"></path></svg></div>
+</div></div></sc-for>
+</div>
+<sc-if value="{{starting}}" hint-placeholder-val="{{ false }}"><div data-ui="true" role="status" style="position: absolute; inset: 0; z-index: 3; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; padding: 24px; background: #ffffff; text-align: center">
+<p ref="{{bigRef}}" style="margin: 0; font-family: Grandstander, 'Comic Neue', cursive; font-weight: 100; font-size: clamp(120px, 30vw, 380px); line-height: 1">{{big}}</p>
+</div></sc-if>
+</main>
+</sc-if>
+<sc-if value="{{playing}}" hint-placeholder-val="{{ false }}"><dc-import name="Game" host="{{host}}" avatar="{{avatar}}" settings="{{settings}}" guests="{{guestCount}}" on-leave="{{again}}" hint-size="100%,900px"></dc-import></sc-if>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"red":{"editor":"color","default":"#d92818"},"guests":{"editor":"enum","options":["arrive one by one","0","1","3","7"],"default":"arrive one by one"},"afterOneMinute":{"editor":"boolean","default":false},"host":{"editor":null},"avatar":{"editor":null},"settings":{"editor":null},"onCancel":{"editor":null},"$preview":{"width":1440,"height":900}}'>
+// Highlighter colors go to guests in this order; the host keeps ketchup red
+const CREW = [
+{ id: 'mia', name: 'Mia', avatar: 'curls', color: '#ffe600' }, { id: 'jun', name: 'Jun', avatar: 'phones', color: '#3df06a' },
+{ id: 'leo', name: 'Leo', avatar: 'specs', color: '#46c2ff' }, { id: 'ana', name: 'Ana', avatar: 'bun', color: '#ff7ad1' },
+{ id: 'kai', name: 'Kai', avatar: 'beanie', color: '#ffa02e' }, { id: 'noor', name: 'Noor', avatar: 'scarf', color: '#bd93ff' },
+{ id: 'tess', name: 'Tess', avatar: 'waves', color: '#35e3cf' }
+];
+const ARRIVALS = [3500, 8000, 14000, 21000], MINUTE = 60000;
+class Component extends DCLogic {
+constructor(props) {
+super(props);
+this.state = { faces: {}, here: this.fixed() ?? 0, minute: false, asking: false, copied: '', starting: false, big: '3', over: false };
+for (const k of ['stage', 'radar', 'sweep', 'ink', 'title', 'link', 'go', 'cancel', 'keep', 'big', 'me', 'bank']) this[k + 'Ref'] = (el) => { this[k + 'El'] = el; };
+this.timers = [];
+this.ask = () => { this.focusKeep = true; this.setState({ asking: true }); };
+this.keep = () => this.setState({ asking: false });
+this.quit = () => this.props.onCancel && this.props.onCancel();
+this.copy = async () => {
+let ok = false;
+try { await navigator.clipboard.writeText('https://' + this.address()); ok = true; } catch { this.linkEl.focus(); this.linkEl.select(); try { ok = document.execCommand('copy'); } catch {} }
+this.setState({ copied: ok ? 'yes' : 'no' });
+clearTimeout(this.copying); this.copying = setTimeout(() => this.setState({ copied: '' }), 2600);
+};
+this.go = () => { this.setState({ starting: true, big: '3', over: false }, () => this.count(3)); };
+this.again = () => { clearTimeout(this.counting); this.setState({ starting: false, over: false }, () => this.start()); };
+}
+address() { return 'inkling.example/k7tq'; }
+fixed() { const n = parseInt(this.props.guests, 10); return Number.isNaN(n) ? null : n; }
+count(n) {
+if (this.gone || !this.state.starting) return;
+if (!n) { this.stop(); this.setState((s) => ({ over: true, playing: s.here })); return; }
+this.setState({ big: String(n) }, () => { if (this.bigEl && !this.calm()) window.gsap.fromTo(this.bigEl, { scale: 1.5, opacity: 0 }, { scale: 1, opacity: 1, duration: 0.45, ease: 'back.out(1.8)', overwrite: true }); });
+this.counting = setTimeout(() => this.count(n - 1), 900);
+}
+calm() { return !window.gsap || matchMedia('(prefers-reduced-motion: reduce)').matches; }
+// The viewer only resolves picture paths written in the markup, so read each finished address from the hidden set
+async loadFaces() {
+for (let i = 0; i < 200 && !this.gone; i++) {
+const pics = [...(this.bankEl ? this.bankEl.children : [])];
+if (pics.length && pics.every((p) => p.naturalWidth)) { this.setState({ faces: Object.fromEntries(pics.map((p) => [p.dataset.id, p.src])) }); return; }
+await new Promise((r) => setTimeout(r, 50));
+}
+}
+async componentDidMount() {
+this.loadFaces();
+if (this.fixed() === null) ARRIVALS.forEach((t, i) => this.timers.push(setTimeout(() => this.setState((s) => ({ here: this.fixed() ?? Math.max(s.here, i + 1) })), t)));
+this.timers.push(setTimeout(() => this.setState({ minute: true }), MINUTE));
+for (let i = 0; i < 100 && !(window.LobbyKit && window.gsap); i++) await new Promise((r) => setTimeout(r, 50));
+this.start();
+}
+// The radar runs only while the lobby is on screen, so it stops for the game and starts again after it
+stop() { if (this.kit) this.kit.destroy(); this.kit = null; this.was = null; }
+start() {
+if (this.gone || this.kit || !window.LobbyKit || !this.stageEl) return;
+this.kit = window.LobbyKit.mount({ stage: this.stageEl, radar: this.radarEl, sweep: this.sweepEl, ink: this.inkEl, me: this.meEl, color: () => this.props.red ?? '#d92818' });
+this.sync();
+}
+componentWillUnmount() { this.gone = true; this.timers.forEach(clearTimeout); clearTimeout(this.copying); clearTimeout(this.counting); this.stop(); }
+componentDidUpdate(prev) {
+if (prev && prev.guests !== this.props.guests && this.fixed() !== null && this.fixed() !== this.state.here) { this.setState({ here: this.fixed() }); return; }
+this.sync();
+if (this.focusKeep && this.keepEl) { this.focusKeep = false; this.keepEl.focus(); }
+}
+sync() {
+if (!this.kit) return;
+const now = CREW.slice(0, this.state.here).map((g) => g.id);
+(this.was || []).filter((id) => !now.includes(id)).forEach((id) => this.kit.leave(id));
+now.filter((id) => !(this.was || []).includes(id)).forEach((id) => this.kit.join(id, { cursor: this.stageEl.querySelector('[data-cursor="' + id + '"]'), color: CREW.find((g) => g.id === id).color }));
+if (this.was && this.was.length !== now.length && !this.calm()) window.gsap.fromTo(this.titleEl, { y: 12, opacity: 0 }, { y: 0, opacity: 1, duration: 0.45, ease: 'power2.out', overwrite: true });
+this.was = now;
+// Buttons arrive with a small spring the first time each one is shown
+for (const k of ['goEl', 'cancelEl']) { const el = this[k]; if (el && el !== this['seen' + k] && !this.calm()) window.gsap.fromTo(el, { scale: 0.7, opacity: 0 }, { scale: 1, opacity: 1, duration: 0.5, ease: 'back.out(2)', clearProps: 'transform,opacity' }); this['seen' + k] = el; }
+}
+renderVals() {
+const s = this.state, face = (a) => s.faces[a], red = this.props.red ?? '#d92818', host = this.props.host || 'Sam', mine = this.props.avatar || 'cap', src = face(mine);
+// Nobody shares the host's picture: that guest takes the spare one
+const here = CREW.slice(0, s.here), n = here.length, minute = s.minute || !!this.props.afterOneMinute;
+const tint = (a) => 'color-mix(in srgb, ' + red + ' ' + a + '%, #ffffff)';
+const out = {};
+for (const k of ['stage', 'radar', 'sweep', 'ink', 'title', 'link', 'go', 'cancel', 'keep', 'big', 'bank']) out[k + 'Ref'] = this[k + 'Ref'];
+return { ...out,
+link: this.address(), copy: this.copy, copyText: s.copied === 'yes' ? 'Copied' : 'Copy',
+linkNote: s.copied === 'no' ? 'The link is selected. Press Ctrl+C or Cmd+C to copy it.' : 'Up to 7 friends can join. They only need a nickname.',
+settings: this.props.settings || 'Race, Animals, 12 × 12, 5 minutes',
+title: n === 0 ? 'Waiting for friends' : n === 1 ? here[0].name + ' is here' : n + ' friends are here',
+redFaint: tint(5), redSoft: tint(28), redDeep: tint(62),
+radarLabel: 'Radar with ' + host + ' in the center' + (n ? ' and ' + here.map((g) => g.name).join(', ') + ' around them' : ''),
+host, hostSrc: src, count: (n + 1) + ' of 8 players',
+players: [{ name: host, color: red, role: 'Host' }, ...here.map((g) => ({ name: g.name, color: g.color, role: '' }))],
+pointers: [{ id: 'me', ref: this.meRef, name: host, pic: false, color: red, text: '#ffffff' }, ...here.map((g) => ({ id: g.id, ref: null, name: g.name, pic: true, src: face(g.avatar === mine ? 'cap' : g.avatar), color: g.color, text: '#151515' }))],
+canGo: n > 0, canCancel: minute, buttons: !s.asking && (n > 0 || minute), asking: s.asking, others: n ? ' and your friends will leave the lobby' : '',
+inFlow: !!this.props.onCancel, alone: !this.props.onCancel,
+ask: this.ask, keep: this.keep, quit: this.quit, go: this.go, again: this.again, starting: s.starting, big: s.big, waiting: !s.over, playing: s.over, avatar: mine, guestCount: String(s.playing ?? n) /* fixed once the game starts, so a late arrival does not restart it */
+};
+}
+}
+</script>
+</body>
+</html>

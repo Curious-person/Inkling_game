@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Hero B: letter grid</title>
+<script src="./support.js"></script>
+<script src="./hero-pen.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Grandstander:wght@100&family=Manrope:wght@400;500;600;700;800&display=swap">
+<style>
+body{margin:0;background:#fff}
+a{color:#151515}a:hover{color:#d92818}
+button,a{-webkit-tap-highlight-color:transparent}
+button:focus-visible,a:focus-visible{outline:3px solid #d92818;outline-offset:3px}
+</style>
+</helmet>
+<main ref="{{stageRef}}" style="position: relative; width: 100%; height: 100vh; min-height: 560px; overflow: hidden; background: #ffffff; color: #151515; font-family: Manrope, 'Helvetica Neue', sans-serif; touch-action: none; user-select: none; -webkit-user-select: none">
+<h1 style="position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%)">Inkling</h1>
+<div aria-hidden="true" style="position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); display: grid; grid-template-columns: repeat(9, var(--cell, 10vw)); grid-auto-rows: var(--cell, 10vw); font-family: Grandstander, 'Comic Neue', cursive; font-weight: 100">
+<sc-for list="{{cells}}" as="c" hint-placeholder-count="45"><span style="display: flex; align-items: center; justify-content: center; line-height: 1; padding-top: 0.16em; box-sizing: border-box; font-size: {{c.size}}; color: {{c.color}}">{{c.ch}}</span></sc-for>
+</div>
+<canvas ref="{{inkRef}}" aria-hidden="true" style="position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; mix-blend-mode: multiply"></canvas>
+<header style="position: absolute; top: 0; left: 0; right: 0; display: flex; justify-content: space-between; padding: 14px clamp(20px, 2.8vw, 40px)">
+<a href="#how" style="display: inline-flex; align-items: center; min-height: 44px; font-size: 15px; font-weight: 600; text-decoration: none">How to play</a>
+<a href="#join" style="display: inline-flex; align-items: center; min-height: 44px; font-size: 15px; font-weight: 600; text-decoration: none">Join a game</a>
+</header>
+<footer style="position: absolute; left: 0; right: 0; bottom: 0; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 32px; padding: 14px clamp(20px, 2.8vw, 40px) 18px; background: #ffffff">
+<p style="margin: 0; flex: 1 1 260px; max-width: 330px; font-size: 16px; line-height: 1.45; font-weight: 500">A word search you play live with friends. Try one: drag the pen over a word.</p>
+<ul style="display: flex; flex-wrap: wrap; gap: 4px 20px; margin: 0; padding: 0; list-style: none; font-size: 16px; font-weight: 600"><sc-for list="{{words}}" as="w" hint-placeholder-count="5"><li style="padding: 2px 8px; border-radius: 14px; background: {{w.bg}}; color: {{w.color}}">{{w.text}}</li></sc-for></ul>
+<div style="flex: 1 1 200px; display: flex; justify-content: flex-end"><a href="#create" style="display: inline-flex; align-items: center; justify-content: center; min-height: 56px; padding: 0 30px; border-radius: 28px; background: #151515; color: #ffffff; font-size: 17px; font-weight: 700; text-decoration: none; white-space: nowrap">Create a game</a></div>
+</footer>
+<canvas ref="{{glRef}}" aria-hidden="true" style="position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none"></canvas>
+<p aria-live="polite" style="position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%)">{{status}}</p>
+</main>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"red":{"editor":"color","default":"#d92818"},"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+constructor(props) {
+super(props);
+this.state = { found: ['WRITE'], lit: [38, 39, 40, 41, 42] };
+this.stageRef = (el) => { this.stage = el; };
+this.nameRef = (el) => { this.nameEl = el; };
+this.inkRef = (el) => { this.ink = el; };
+this.glRef = (el) => { this.gl = el; };
+this.rows = ["WAHJSPDOB", "ETFOURACH", "UINKLINGO", "OMYEANHUD", "VLWRITEKP"];
+this.words = ['INKLING', 'WRITE', 'PRINT', 'JOKER', 'FOUR'];
+this.cells = this.rows.flatMap((r, y) => [...r].map((ch, x) => { const big = y === 2 && x > 0 && x < 8; return { ch, size: big ? 'calc(var(--cell, 10vw) * 1.18)' : 'calc(var(--cell, 10vw) * 0.62)', color: big ? '#151515' : '#767676' }; }));
+this.clear = () => this.pen && this.pen.clear();
+this.fill = () => this.pen && this.pen.fill();
+}
+componentDidMount() { this.start(); }
+componentWillUnmount() { this.gone = true; if (this.pen) this.pen.destroy(); }
+async start() {
+for (let i = 0; i < 100 && !window.HeroPen; i++) await new Promise((r) => setTimeout(r, 50));
+if (this.gone || !window.HeroPen) return;
+this.pen = await window.HeroPen.mount({
+stage: this.stage, name: this.nameEl, ink: this.ink, gl: this.gl,
+red: this.props.red ?? '#d92818',
+cancelled: () => this.gone,
+onChange: (s) => this.setState(s),
+mode: 'grid', pen: 'round', label: 'inkling', span: 7,
+rows: this.rows, words: this.words,
+start: [{ a: { c: 2, r: 4 }, b: { c: 6, r: 4 } }],
+write: { ang: 56, el: 36 },
+home: ({ W, S, grid, cell }) => ({ x: W / 2 - 150 * S, y: grid.y + cell * 1.62, z: 30 * S, ang: 24, el: 1, roll: 0 })
+});
+if (this.gone && this.pen) this.pen.destroy();
+}
+renderVals() {
+const s = this.state;
+return {
+stageRef: this.stageRef, nameRef: this.nameRef, inkRef: this.inkRef, glRef: this.glRef,
+clear: this.clear, fill: this.fill,
+cells: this.cells.map((c, i) => s.lit.includes(i) ? { ...c, color: '#151515' } : c),
+words: this.words.map((w) => { const hit = s.found.includes(w); return { text: w[0] + w.slice(1).toLowerCase(), bg: hit ? (this.props.red ?? '#d92818') : 'transparent', color: hit ? '#ffffff' : '#151515' }; }),
+status: s.found.length + ' of ' + this.words.length + ' words found'
+};
+}
+}
+</script>
+</body>
+</html>

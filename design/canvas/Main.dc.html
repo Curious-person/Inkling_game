@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Hero A: freehand</title>
+<script src="./support.js"></script>
+<script src="./gsap.min.js"></script>
+<script src="./hero-pen.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Grandstander:wght@100&family=Manrope:wght@400;500;600;700;800&display=swap">
+<style>
+body{margin:0;background:#fff}
+a{color:#151515}a:hover{color:#d92818}
+button,a{-webkit-tap-highlight-color:transparent}
+button:focus-visible,a:focus-visible{outline:3px solid #d92818;outline-offset:3px}
+@keyframes drop{from{opacity:0;transform:translateY(-6px)}}
+.drop{animation:drop .18s ease-out}
+.pick{background:none}.pick:hover{background:#f5f5f5}
+.pick[aria-selected="true"],.pick[aria-pressed="true"]{background:#ededed}
+@media (prefers-reduced-motion:reduce){.drop{animation:none}}
+</style>
+</helmet>
+<main ref="{{stageRef}}" style="position: relative; width: 100%; height: 100vh; min-height: 560px; overflow: hidden; background: #ffffff; color: #151515; font-family: Manrope, 'Helvetica Neue', sans-serif; touch-action: none; user-select: none; -webkit-user-select: none">
+<h1 style="position: absolute; left: 0; right: 0; top: 50%; margin: 0; text-align: center; font-size: 0; line-height: 0"><span ref="{{nameRef}}" style="display: inline-block; font-family: Grandstander, 'Comic Neue', cursive; font-weight: 100; font-size: var(--fs, 26vw); line-height: 1; letter-spacing: -0.02em; white-space: nowrap; transform: translateY(calc(-50% + var(--dy, 0px)))">Inkling</span></h1>
+<canvas ref="{{inkRef}}" aria-hidden="true" style="position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; mix-blend-mode: multiply"></canvas>
+<header style="position: absolute; z-index: 5; top: 0; left: 0; right: 0; display: flex; pointer-events: none; justify-content: space-between; padding: 14px clamp(20px, 2.8vw, 40px)">
+<div data-ui="true" onPointerEnter="{{enter}}" onPointerLeave="{{leave}}" onKeyDown="{{keys}}" onBlur="{{blur}}" style="position: relative; pointer-events: auto">
+<button ref="{{howRef}}" type="button" onClick="{{toggle}}" aria-expanded="{{expanded}}" aria-controls="how-panel" style="display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0; border: 0; background: none; color: #151515; font-family: inherit; font-size: 15px; font-weight: 600; cursor: pointer">How to play<svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true" style="transform: {{chevron}}"><path d="M1.5 3.5 L5 7 L8.5 3.5" fill="none" stroke="#151515" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"></path></svg></button>
+<sc-if value="{{open}}" hint-placeholder-val="{{ false }}">
+<div style="position: absolute; top: 100%; left: 0; padding-top: 4px">
+<section id="how-panel" class="drop" aria-label="How to play" style="box-sizing: border-box; width: min(680px, calc(100vw - 40px)); max-height: calc(100vh - 84px); overflow-y: auto; touch-action: pan-y; border: 1px solid #e6e6e6; border-radius: 18px; background: #ffffff; box-shadow: 0 18px 50px rgba(0, 0, 0, 0.14), 0 2px 8px rgba(0, 0, 0, 0.05)">
+<div style="display: flex; flex-wrap: wrap; gap: 8px; padding: 8px">
+<div role="tablist" aria-label="Steps" aria-orientation="vertical" style="flex: 1 1 250px; display: flex; flex-direction: column; gap: 2px">
+<sc-for list="{{steps}}" as="t" hint-placeholder-count="4"><button type="button" role="tab" class="pick" id="{{t.id}}" aria-selected="{{t.on}}" aria-controls="how-demo" tabindex="{{t.tab}}" onClick="{{t.pick}}" style="flex: 1 0 auto; display: flex; flex-direction: column; justify-content: center; gap: 3px; min-height: 68px; padding: 10px 14px; border: 0; border-radius: 11px; color: #151515; font-family: inherit; text-align: left; cursor: pointer"><span style="font-size: 12px; font-weight: 700; color: #636363">{{t.label}}</span><span style="font-size: 15px; font-weight: 600; line-height: 1.35">{{t.title}}</span></button></sc-for>
+</div>
+<div id="how-demo" role="tabpanel" aria-labelledby="{{stepId}}" style="flex: 1.35 1 280px; box-sizing: border-box; display: flex; flex-direction: column; gap: 12px; padding: 16px; border-radius: 12px; background: #f3f3f3">
+<div style="display: flex; align-items: center; gap: 9px; font-size: 14px"><span aria-hidden="true" style="width: 18px; height: 18px; border-radius: 50%; background: {{red}}"></span><span style="font-weight: 700">{{modeName}}</span><span style="color: #636363; font-weight: 500">{{stepCount}}</span></div>
+<p style="margin: 0; min-height: 42px; font-size: 15px; line-height: 1.4; font-weight: 500">{{detail}}</p>
+<div data-demo="{{demoKey}}" style="flex: 1 0 150px; box-sizing: border-box; display: flex; align-items: center; justify-content: center; padding: 16px; border-radius: 12px; background: #ffffff; box-shadow: 0 1px 4px rgba(0, 0, 0, 0.06); color: #636363; font-size: 13px; font-weight: 600; text-align: center">{{demoText}}</div>
+</div>
+</div>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; padding: 8px 20px 8px 22px; border-top: 1px solid #e9e9e9; font-size: 14px">
+<span id="how-mode" style="font-weight: 700">Mode</span>
+<div role="group" aria-labelledby="how-mode" style="display: flex; gap: 2px"><sc-for list="{{modes}}" as="m" hint-placeholder-count="3"><button type="button" class="pick" aria-pressed="{{m.on}}" onClick="{{m.pick}}" style="min-height: 44px; padding: 0 14px; border: 0; border-radius: 22px; color: #151515; font-family: inherit; font-size: 14px; font-weight: 600; cursor: pointer">{{m.name}}</button></sc-for></div>
+<span aria-live="polite" style="margin-left: auto; color: #636363; font-weight: 500">{{modeNote}}</span>
+</div>
+</section>
+</div>
+</sc-if>
+</div>
+<a href="#join" onPointerEnter="{{inkIn}}" onPointerLeave="{{inkOut}}" onFocus="{{focusIn}}" onBlur="{{focusOut}}" style="position: relative; display: inline-flex; align-items: center; min-height: 44px; color: #151515; font-size: 15px; font-weight: 600; text-decoration: none; pointer-events: auto">Join a game<svg ref="{{joinRef}}" viewBox="0 0 112 40" preserveAspectRatio="none" aria-hidden="true" style="position: absolute; left: -13px; top: 2px; width: calc(100% + 26px); height: 40px; overflow: visible; pointer-events: none; mix-blend-mode: multiply">
+<mask id="join-ink" maskUnits="userSpaceOnUse" x="-10" y="-10" width="132" height="60"><path d="M-8 22 C 24 15, 46 17, 66 20 S 100 21, 122 16" fill="none" stroke="#ffffff" stroke-width="44" stroke-dasharray="0 999"></path></mask>
+<g mask="url(#join-ink)"><path d="M7.5 13 C 20 7, 35 6.2, 53 9.4 C 71 12.6, 88 12.2, 105 7.2 C 104.6 12.5, 103.6 19, 101.5 26.4 C 87 31.6, 70 32.4, 52 29.6 C 35 27, 20 27.8, 5 32.4 C 4.6 26, 5.6 19, 7.5 13 Z" fill="{{red}}" stroke="{{red}}" stroke-width="4" stroke-linejoin="round" opacity="0.9"></path></g>
+</svg></a>
+</header>
+<div style="position: absolute; left: 20px; right: 20px; bottom: clamp(24px, 5vh, 48px); display: flex; flex-direction: column; align-items: center; gap: 18px; text-align: center">
+<p style="margin: 0; max-width: 420px; font-size: 18px; line-height: 1.5; font-weight: 500; text-wrap: balance">A word search you play live with friends. Pick a theme, share the link, start hunting.</p>
+<a href="Setup.dc.html" style="display: inline-flex; align-items: center; justify-content: center; min-height: 56px; padding: 0 30px; border-radius: 28px; background: #151515; color: #ffffff; font-size: 17px; font-weight: 700; text-decoration: none; white-space: nowrap">Create a game</a>
+</div>
+<div style="position: absolute; top: 58px; left: 0; right: 0; display: flex; justify-content: center"><sc-if value="{{marked}}" hint-placeholder-val="{{ false }}"><button type="button" onClick="{{clear}}" style="min-height: 44px; padding: 0 4px; border: 0; background: none; color: #151515; font-family: inherit; font-size: 15px; font-weight: 600; text-decoration: underline; text-underline-offset: 4px; cursor: pointer">Wipe it clean</button></sc-if></div>
+<canvas ref="{{glRef}}" aria-hidden="true" style="position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none"></canvas>
+<p aria-live="polite" style="position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%)">{{status}}</p>
+</main>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"red":{"editor":"color","default":"#d92818"},"menuOpen":{"editor":"boolean","default":false},"$preview":{"width":1440,"height":900}}'>
+const MODES = [
+{ id: 'race', name: 'Race', note: 'Multiplayer, timed', steps: [
+['Set up', 'Pick a theme and a timer.', 'The host chooses the word theme, the grid size and the time limit.'],
+['Invite', 'Share the link with friends.', 'They join with just a nickname. Up to 8 people can play.'],
+['Hunt', 'Drag across a word to claim it.', 'Everyone sees your highlight live. The first to finish a word gets it.'],
+['Win', 'Find the most words.', 'Every word is worth one point. When time runs out, the top score wins.']] },
+{ id: 'coop', name: 'Co-op', note: 'One team, timed', steps: [
+['Set up', 'Pick a theme and a timer.', 'The host chooses the word theme, the grid size and the time limit.'],
+['Invite', 'Share the link with friends.', 'They join with just a nickname. Up to 8 people can play.'],
+['Hunt', 'Split up and search together.', 'Watch where your friends are looking and cover the rest of the grid.'],
+['Win', 'Clear the grid in time.', 'Find every word before time runs out and you all win.']] },
+{ id: 'teams', name: 'Teams', note: 'Coming later', steps: [
+['Set up', 'Pick a theme and a timer.', 'The host chooses the word theme, the grid size and the time limit.'],
+['Team up', 'Share the link and split up.', 'Friends join with a nickname and form two teams.'],
+['Hunt', 'Claim words for your team.', 'Both teams search the same grid. The first to finish a word gets it.'],
+['Win', 'Beat the other team.', 'When time runs out, the team with the most words wins.']] }
+];
+class Component extends DCLogic {
+constructor(props) {
+super(props);
+this.state = { letters: 0, done: false, holding: false, open: false, mode: 0, step: 0 };
+this.stageRef = (el) => { this.stage = el; };
+this.nameRef = (el) => { this.nameEl = el; };
+this.inkRef = (el) => { this.ink = el; };
+this.glRef = (el) => { this.gl = el; };
+this.clear = () => this.pen && this.pen.clear();
+this.fill = () => this.pen && this.pen.fill();
+this.howRef = (el) => { this.how = el; };
+this.joinRef = (el) => { this.joinSvg = el; };
+// Join a game: one paused GSAP timeline. Hover plays it, leaving reverses it from wherever it got to.
+this.stroke = (on) => {
+if (!this.joinInk) return;
+if (matchMedia('(prefers-reduced-motion: reduce)').matches) this.joinInk.pause().progress(on ? 1 : 0);
+else if (on) this.joinInk.timeScale(1).play();
+else this.joinInk.timeScale(1.35).reverse();
+};
+this.inkIn = (e) => { if (e.pointerType === 'mouse' && !e.buttons) this.stroke(true); };
+this.inkOut = (e) => { if (!e.currentTarget.matches(':focus-visible')) this.stroke(false); };
+this.focusIn = (e) => { if (e.currentTarget.matches(':focus-visible')) this.stroke(true); };
+this.focusOut = () => this.stroke(false);
+// Mouse: hover opens, leaving closes after a short grace. Touch and keyboard: the button toggles.
+this.enter = (e) => { if (e.pointerType !== 'mouse' || e.buttons) return; clearTimeout(this.closing); this.hovering = true; this.setState({ open: true }); };
+this.leave = (e) => { if (e.pointerType !== 'mouse') return; this.hovering = false; clearTimeout(this.closing); this.closing = setTimeout(() => this.setState({ open: false }), 220); };
+this.toggle = () => this.setState((s) => ({ open: this.hovering ? true : !s.open }));
+this.blur = (e) => { if (!this.hovering && e.relatedTarget && !e.currentTarget.contains(e.relatedTarget)) this.setState({ open: false }); };
+this.keys = (e) => {
+if (e.key === 'Escape' && this.state.open) { this.hovering = false; this.setState({ open: false }); if (this.how) this.how.focus(); return; }
+const tab = e.target.closest('[role="tab"]'), move = { ArrowDown: 1, ArrowUp: -1 }[e.key];
+if (!tab || !move) return;
+e.preventDefault();
+const all = [...tab.parentElement.querySelectorAll('[role="tab"]')], next = (all.indexOf(tab) + move + all.length) % all.length;
+this.setState({ step: next }); all[next].focus();
+};
+}
+componentDidMount() { this.start(); this.setUpJoin(); }
+async setUpJoin() {
+for (let i = 0; i < 100 && !window.gsap; i++) await new Promise((r) => setTimeout(r, 50));
+if (this.gone || !window.gsap || !this.joinSvg) return;
+const path = this.joinSvg.querySelector('mask path'), len = path.getTotalLength() + 1;
+// The hand presses down, sweeps, then eases off; the stroke straightens slightly as it lands
+this.joinInk = window.gsap.timeline({ paused: true })
+.set(path, { strokeDasharray: len + ' ' + len })
+.fromTo(path, { strokeDashoffset: len }, { strokeDashoffset: 0, duration: 0.55, ease: 'power2.inOut' }, 0)
+.fromTo(this.joinSvg, { rotation: -2.5, transformOrigin: '0% 50%' }, { rotation: 0, duration: 0.55, ease: 'power2.out' }, 0);
+}
+componentWillUnmount() { this.gone = true; clearTimeout(this.closing); if (this.joinInk) this.joinInk.kill(); if (this.pen) this.pen.destroy(); }
+async start() {
+for (let i = 0; i < 100 && !window.HeroPen; i++) await new Promise((r) => setTimeout(r, 50));
+if (this.gone || !window.HeroPen) return;
+this.pen = await window.HeroPen.mount({
+stage: this.stage, name: this.nameEl, ink: this.ink, gl: this.gl,
+red: this.props.red ?? '#d92818',
+cancelled: () => this.gone,
+onChange: (s) => this.setState(s.holding ? { ...s, open: false } : s),
+mode: 'free', pen: 'chunky', label: 'Pick me up', size: 1.18, fit: 0.86, maxH: 0.5,
+home: ({ W, H, S, box }) => ({ x: W / 2 - 215 * S, y: box.base - box.asc + 34 * S, z: 30 * S, ang: 17, el: 1.5, roll: 0 })
+});
+if (this.gone && this.pen) this.pen.destroy();
+}
+renderVals() {
+const s = this.state, mode = MODES[s.mode], step = mode.steps[s.step], open = s.open || !!this.props.menuOpen;
+return {
+stageRef: this.stageRef, nameRef: this.nameRef, inkRef: this.inkRef, glRef: this.glRef,
+clear: this.clear, fill: this.fill,
+howRef: this.howRef, joinRef: this.joinRef, inkIn: this.inkIn, inkOut: this.inkOut, focusIn: this.focusIn, focusOut: this.focusOut, enter: this.enter, leave: this.leave, toggle: this.toggle, keys: this.keys, blur: this.blur,
+open, expanded: String(open), chevron: open ? 'rotate(180deg)' : 'none',
+red: this.props.red ?? '#d92818',
+steps: mode.steps.map((t, i) => ({ id: 'how-step-' + (i + 1), label: (i + 1) + '. ' + t[0], title: t[1], on: String(i === s.step), tab: i === s.step ? 0 : -1, pick: () => this.setState({ step: i }) })),
+modes: MODES.map((m, i) => ({ name: m.name, on: String(i === s.mode), pick: () => this.setState({ mode: i, step: 0 }) })),
+modeName: mode.name, modeNote: mode.note, detail: step[2],
+stepId: 'how-step-' + (s.step + 1), stepCount: 'Step ' + (s.step + 1) + ' of ' + mode.steps.length,
+demoKey: mode.id + '-' + (s.step + 1), demoText: 'Demo placeholder: ' + mode.name + ', ' + step[0].toLowerCase(),
+marked: s.letters > 0 && !s.holding,
+status: s.done ? 'You highlighted the whole name.' : ''
+};
+}
+}
+</script>
+</body>
+</html>

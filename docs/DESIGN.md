@@ -1,0 +1,78 @@
+# Inkling design readme
+
+One idea runs through everything: **a red highlighter on white paper.** The page stays plain and almost empty, and the marker brings the color. If a new screen needs decoration, it should be something a marker could have drawn.
+
+## Color
+
+| Name | Value | Used for |
+|---|---|---|
+| Paper | `#ffffff` | Every background |
+| Off-black | `#151515` | Text, main buttons, the timer |
+| Ketchup red | `#d92818` | The highlighter, the host, the winner, focus rings |
+| Quiet text | `#636363` | Secondary text, the lightest gray allowed for words |
+| Lines | `#e6e6e6`, `#d4d4d4`, `#cfcfcf` | Dividers, outlines, outlines of controls |
+
+**Player colors,** in the order people join. They are bright so that black letters stay readable underneath.
+
+| Host | 1 | 2 | 3 | 4 | 5 | 6 | 7 |
+|---|---|---|---|---|---|---|---|
+| Red `#d92818` | Yellow `#ffe600` | Green `#3df06a` | Blue `#46c2ff` | Pink `#ff7ad1` | Orange `#ffa02e` | Purple `#bd93ff` | Turquoise `#35e3cf` |
+
+Text on red is white. Text on every other player color is off-black. Never use a player color for text on white.
+
+## Type
+
+- **Grandstander, weight 100,** for the game's name and one large title per screen. It is thin, so keep it big: 40px and up. Never bold it, and never use it for small text.
+- **Manrope** for everything else: 15 to 17px for text, 14px for notes, and 12 to 13px only for name tags. Numbers that matter, such as scores and time, are bold.
+
+## Shape and space
+
+- Buttons are pills, at least 56px high for the main action. Nothing you can press is under 44px.
+- One filled black button per view. Everything else is outlined or plain.
+- Cards and choices have rounded corners and a thin outline. The selected one gets a dark outline and a red marker swipe over its name.
+- Highlights are slightly slanted bars with chiseled ends, not rounded rectangles.
+
+## Motion
+
+Made with GSAP. Things move like a hand with a marker: quick to start, soft to land.
+
+- Marker strokes draw from one end to the other. A hover plays the stroke, and leaving plays it backwards from wherever it got to.
+- Things arriving use `power2.out` or `power3.out`, 0.4 to 0.7 seconds.
+- Buttons and badges that appear get a small spring, `back.out`.
+- When scores change, rows slide to their new places so the eye can follow.
+- With reduced motion switched on, everything appears in its final place: no sweep, confetti or wandering cursors.
+
+## Screens
+
+**Home.** The name fills the page, with a 3D highlighter lying across it that you can pick up and drag to mark the letters. "How to play" opens on hover or tap. "Join a game" gets a curved marker stroke.
+
+**Setup.** Steps on the left, one question at a time on the right, and a banner above that shows the choice so far: the theme's words get picked out in marker.
+
+**Lobby.** The host's picture sits in the middle of a red radar. Friends are live cursors around it, each with a picture and name in their color. Pictures stay on the side away from the center and never overlap. Anyone can draw, and ink fades five seconds after they lift the pen.
+
+**Game.** Your words on the left, the grid in the middle, standings on the right, and a black timer pill floating below. First place is the largest row and each one after is smaller. Friends' cursors step back from the letters you are reading. On a phone the grid comes first and the lists follow.
+
+**Results.**
+- *You won:* a badge in your color, confetti, "You won".
+- *Someone else won:* the same badge in their color with their name, no confetti.
+- After five seconds the picture moves from the badge to first place, with second and third beside it and everyone else in a list below.
+- *Co-op:* one screen, no ranking. Confetti for a win, or a plain message that time ran out.
+
+## Avatars
+
+Eight 3D characters: green cap, curly hair, hair in a bun, glasses and beard, headphones, teal headscarf, yellow beanie, long red hair. No two people in a room share one.
+
+## Words on screen
+
+Short, plain and friendly. Say what happened or what to do next: "Waiting for friends", "4 friends are here", "You found 3 words". Sentence case everywhere. Exclamation marks are rare: "So close!" when a team just misses is the only one.
+
+## Has to stay true
+
+- Text contrast is at least 4.5 to 1.
+- Color is never the only signal. Every highlight also has a name, a place or a line through the word.
+- Every control works by keyboard with a visible red focus ring. **Known gap:** marking letters on the grid needs a mouse or finger. A keyboard way has to be designed along with real scoring.
+- Nothing scrolls sideways at 390px wide, and the timer is visible without scrolling.
+
+## Where it lives in the code
+
+Colors and sizes are written directly in each screen, not in a shared theme file. Player colors are in `src/lib/crew.js` and the `player_colors` table. Fonts are in `src/global.css`, and pictures in `src/assets/`. The original canvas is in `design/canvas/`.

@@ -1,0 +1,206 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Leaderboard</title>
+<script src="./support.js"></script>
+<script src="./gsap.min.js"></script>
+<script src="./results.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Grandstander:wght@100&family=Manrope:wght@400;500;600;700;800&display=swap">
+<style>
+body{margin:0;background:#fff}
+.rs button:focus-visible,.rs a:focus-visible{outline:3px solid #d92818;outline-offset:3px}
+.rs{--b:clamp(170px,30vh,270px);--p:clamp(92px,17vh,150px)}
+@media (max-width:640px){.rs{--p:96px}.rs-set,.rs-words{display:none!important}.rs-pod{gap:10px!important}}
+</style>
+</helmet>
+<main class="rs" ref="{{stageRef}}" style="position: relative; isolation: isolate; min-height: 100vh; overflow: hidden; display: flex; flex-direction: column; background: #ffffff; color: #151515; font-family: Manrope, 'Helvetica Neue', sans-serif">
+<div ref="{{bankRef}}" hidden=""><img src="./avatar-cap.png" data-id="cap" alt=""><img src="./avatar-curls.png" data-id="curls" alt=""><img src="./avatar-bun.png" data-id="bun" alt=""><img src="./avatar-specs.png" data-id="specs" alt=""><img src="./avatar-phones.png" data-id="phones" alt=""><img src="./avatar-scarf.png" data-id="scarf" alt=""><img src="./avatar-beanie.png" data-id="beanie" alt=""><img src="./avatar-waves.png" data-id="waves" alt=""></div>
+<header style="position: relative; z-index: 2; display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 60px; box-sizing: border-box; padding: 8px 20px">
+<p style="margin: 0; display: flex; gap: 6px; font-size: 17px; font-weight: 700"><span>Inkling</span><span style="color: {{soft}}; font-weight: 500">Results</span></p>
+<p class="rs-set" style="margin: 0; font-size: 15px; font-weight: 500; color: {{soft}}">{{about}}</p>
+</header>
+<sc-if value="{{first}}" hint-placeholder-val="{{ true }}"><section ref="{{champRef}}" aria-label="Champion" style="flex: 1; box-sizing: border-box; padding: 0 20px 28px; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center">
+<div style="position: relative; width: var(--b); height: var(--b); margin-bottom: calc(var(--b) * 0.14)">
+<div data-rays="true" style="visibility: {{rays}}; position: absolute; inset: -75%; border-radius: 50%; background: repeating-conic-gradient(from 0deg, {{ray}} 0deg 9deg, transparent 20deg 34deg, {{ray}} 45deg); -webkit-mask-image: radial-gradient(circle, #000000 18%, transparent 66%); mask-image: radial-gradient(circle, #000000 18%, transparent 66%)"></div>
+<svg data-badge="true" viewBox="0 0 200 200" aria-hidden="true" style="position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible">
+<path d="M100 14 L174.5 57 L174.5 143 L100 186 L25.5 143 L25.5 57 Z" fill="{{rim}}" stroke="{{rim}}" stroke-width="22" stroke-linejoin="round"></path>
+<path d="M100 14 L174.5 57 L174.5 143 L100 186 L25.5 143 L25.5 57 Z" fill="{{deep}}" stroke="{{deep}}" stroke-width="10" stroke-linejoin="round" transform="translate(100 100) scale(0.86) translate(-100 -100)"></path>
+<path d="M100 14 L174.5 57 L174.5 143 L100 186 L25.5 143 L25.5 57 Z" fill="{{face}}" stroke="{{face}}" stroke-width="10" stroke-linejoin="round" transform="translate(100 104) scale(0.8) translate(-100 -100)"></path>
+<g data-one="true"><path d="M100 14 L174.5 57 L174.5 143 L100 186 L25.5 143 L25.5 57 Z" fill="#ffffff" stroke="#ffffff" stroke-width="30" stroke-linejoin="round" transform="translate(100 82) scale(0.31) translate(-100 -100)"></path>
+<sc-if value="{{solo}}" hint-placeholder-val="{{ true }}"><text x="100" y="98" text-anchor="middle" fill="#151515" style="font-family: Manrope, sans-serif; font-size: 46px; font-weight: 800">1</text></sc-if>
+<sc-if value="{{teamWon}}" hint-placeholder-val="{{ false }}"><path d="M84 83 L96 95 L118 70" fill="none" stroke="#151515" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"></path></sc-if>
+<sc-if value="{{teamLost}}" hint-placeholder-val="{{ false }}"><path d="M100 62 a20 20 0 1 0 0.1 0 Z M100 71 V83 L108 88" fill="none" stroke="#151515" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"></path></sc-if></g>
+</svg>
+<div style="position: absolute; left: 50%; bottom: calc(var(--b) * -0.12); transform: translateX(-50%); display: flex"><sc-for list="{{champs}}" as="c" hint-placeholder-count="1"><img data-champ="{{c.id}}" src="{{c.src}}" alt="" style="box-sizing: border-box; display: block; width: calc(var(--b) * {{c.size}}); height: calc(var(--b) * {{c.size}}); margin: 0 {{c.tuck}}; border: 5px solid #ffffff; border-radius: 50%; box-shadow: 0 0 0 4px {{c.color}}"></sc-for></div>
+</div>
+<h1 data-in="true" aria-live="polite" style="margin: 0; font-family: Grandstander, 'Comic Neue', cursive; font-weight: 100; font-size: clamp(50px, 9.5vh, 92px); line-height: 1.05; letter-spacing: -0.02em; text-wrap: balance">{{title}}</h1>
+<p data-in="true" style="margin: 6px 0 0; font-size: 18px; font-weight: 500; color: #636363"><strong style="color: #151515; font-weight: 800">{{score}}</strong> {{scoreOf}}</p>
+<ul data-in="true" aria-label="Words found" style="display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 10px; max-width: 620px; margin: 20px 0 0; padding: 0; list-style: none"><sc-for list="{{words}}" as="w" hint-placeholder-count="5"><li data-chip="true" style="position: relative; padding: 5px 15px 6px; color: {{w.ink}}; font-size: 18px; font-weight: 700; letter-spacing: 0.06em"><span style="position: absolute; inset: 0; border-radius: 3px; background: {{w.color}}; transform: skewX(-10deg) rotate(-0.6deg)"></span><span style="position: relative">{{w.text}}</span></li></sc-for></ul>
+<div data-in="true" style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px; width: min(440px, 100%); margin-top: 22px; text-align: left"><sc-for list="{{facts}}" as="f" hint-placeholder-count="2"><div style="box-sizing: border-box; padding: 14px 18px 15px; border: 1px solid #e6e6e6; border-radius: 16px; background: #ffffff"><p style="margin: 0; font-size: 19px; font-weight: 700">{{f.big}}</p><p style="margin: 2px 0 0; font-size: 15px; font-weight: 500; color: #636363">{{f.small}}</p></div></sc-for></div>
+<sc-if value="{{solo}}" hint-placeholder-val="{{ true }}"><button data-in="true" type="button" onClick="{{skip}}" style="position: relative; overflow: hidden; margin-top: 22px; min-height: 48px; padding: 0 24px; border: 1px solid #cfcfcf; border-radius: 24px; background: #ffffff; color: #151515; font-family: inherit; font-size: 16px; font-weight: 600"><span ref="{{waitRef}}" aria-hidden="true" style="position: absolute; inset: 0; background: #ececec; transform: scaleX(0); transform-origin: 0 50%"></span><span style="position: relative">See the leaderboard</span></button></sc-if>
+<sc-if value="{{team}}" hint-placeholder-val="{{ false }}"><div data-in="true" style="display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: 22px">
+<a href="Main.dc.html" style="display: flex; align-items: center; box-sizing: border-box; min-height: 56px; padding: 0 26px; border: 1px solid #cfcfcf; border-radius: 28px; background: #ffffff; color: #151515; font-size: 17px; font-weight: 600; text-decoration: none">Leave</a>
+<sc-if value="{{inFlow}}" hint-placeholder-val="{{ false }}"><button type="button" onClick="{{again}}" style="min-height: 56px; padding: 0 30px; border: 0; border-radius: 28px; background: #151515; color: #ffffff; font-family: inherit; font-size: 17px; font-weight: 700">Play again</button></sc-if>
+<sc-if value="{{alone}}" hint-placeholder-val="{{ true }}"><a href="Lobby.dc.html" style="display: flex; align-items: center; min-height: 56px; padding: 0 30px; border-radius: 28px; background: #151515; color: #ffffff; font-size: 17px; font-weight: 700; text-decoration: none">Play again</a></sc-if>
+</div></sc-if>
+</section></sc-if>
+<sc-if value="{{second}}" hint-placeholder-val="{{ false }}"><section ref="{{boardRef}}" aria-label="Leaderboard" style="flex: 1; display: flex; flex-direction: column; align-items: center">
+<div style="position: relative; width: 100%; margin-top: -60px; padding-top: 60px; display: flex; flex-direction: column; align-items: center">
+<svg data-wave="true" viewBox="0 0 1000 400" preserveAspectRatio="none" aria-hidden="true" style="position: absolute; left: 0; top: 0; width: 100%; height: calc(100% + 60px)"><path d="M0 0 H1000 V366 C880 336 800 350 690 354 C540 360 470 398 330 396 C190 394 130 338 0 354 Z" fill="{{tint}}"></path></svg>
+<h1 data-rise="true" style="position: relative; margin: 0; font-family: Grandstander, 'Comic Neue', cursive; font-weight: 100; font-size: clamp(40px, 6.4vh, 60px); line-height: 1.1; letter-spacing: -0.02em">Leaderboard</h1>
+<ol class="rs-pod" style="position: relative; display: flex; align-items: flex-end; justify-content: center; gap: 34px; margin: 0; padding: 26px 16px 26px; list-style: none"><sc-for list="{{podium}}" as="p" hint-placeholder-count="3"><li data-pod="{{p.id}}" style="width: calc(var(--p) * 1.05); padding-bottom: {{p.lift}}; display: flex; flex-direction: column; align-items: center; text-align: center">
+<span style="position: relative; display: block; width: calc(var(--p) * {{p.size}}); height: calc(var(--p) * {{p.size}})"><sc-if value="{{p.party}}" hint-placeholder-val="{{ false }}"><svg data-party="true" viewBox="0 0 200 200" aria-hidden="true" style="position: absolute; inset: -28%; width: 156%; height: 156%"><g><rect x="24" y="52" width="18" height="7" fill="#46c2ff" transform="rotate(-30 33 55)"></rect><rect x="52" y="22" width="18" height="7" fill="#3df06a" transform="rotate(35 61 25)"></rect><rect x="92" y="6" width="18" height="7" fill="#ffa02e" transform="rotate(-12 101 9)"></rect><rect x="132" y="18" width="18" height="7" fill="#ff7ad1" transform="rotate(48 141 21)"></rect><rect x="162" y="48" width="18" height="7" fill="#ffe600" transform="rotate(-40 171 51)"></rect><rect x="8" y="88" width="14" height="6" fill="#bd93ff" transform="rotate(60 15 91)"></rect><rect x="180" y="86" width="14" height="6" fill="#35e3cf" transform="rotate(20 187 89)"></rect></g></svg></sc-if>
+<img data-face="true" src="{{p.src}}" alt="" style="position: relative; box-sizing: border-box; display: block; width: 100%; height: 100%; border: 5px solid #ffffff; border-radius: 50%; box-shadow: 0 0 0 4px {{p.color}}">
+<span style="position: absolute; left: 50%; bottom: -13px; margin-left: -16px; width: 32px; height: 32px; box-sizing: border-box; border: 3px solid #ffffff; border-radius: 50%; background: #151515; color: #ffffff; font-size: 15px; font-weight: 800; line-height: 26px">{{p.place}}</span></span>
+<span data-name="true" style="margin-top: 20px; font-size: 18px; font-weight: 700; line-height: 1.2; overflow-wrap: anywhere">{{p.name}}</span>
+<span data-name="true" style="font-size: 16px; font-weight: 500">{{p.said}}</span>
+</li></sc-for></ol>
+</div>
+<div style="position: relative; box-sizing: border-box; width: min(680px, 100%); padding: 76px 20px 32px; display: flex; flex-direction: column; gap: 10px">
+<sc-for list="{{rest}}" as="p" hint-placeholder-count="2"><div data-rise="true" style="display: flex; align-items: center; gap: 14px; box-sizing: border-box; min-height: 68px; padding: 8px 20px 8px 16px; border-radius: 34px; background: #f5f5f5"><span style="flex: none; width: 18px; text-align: center; font-size: 15px; font-weight: 700; color: #595959">{{p.place}}</span><img src="{{p.src}}" alt="" style="flex: none; box-sizing: border-box; width: 50px; height: 50px; border: 3px solid {{p.color}}; border-radius: 50%"><span style="flex: 1; min-width: 0; display: flex; flex-direction: column"><span style="font-size: 17px; font-weight: 700; overflow-wrap: anywhere">{{p.name}}</span><span style="font-size: 15px; font-weight: 500; color: #595959">{{p.said}}</span></span>
+<span class="rs-words" style="font-size: 15px; font-weight: 600; letter-spacing: 0.04em; color: #595959">{{p.list}}</span></div></sc-for>
+<sc-if value="{{anyMissed}}" hint-placeholder-val="{{ true }}"><p data-rise="true" style="margin: 8px 0 0; font-size: 16px; line-height: 1.5; font-weight: 500; color: #636363; text-align: center">Nobody found <strong style="color: #151515; font-weight: 700; letter-spacing: 0.04em">{{missed}}</strong></p></sc-if>
+<div data-rise="true" style="display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: 16px">
+<a href="Main.dc.html" style="display: flex; align-items: center; box-sizing: border-box; min-height: 56px; padding: 0 26px; border: 1px solid #cfcfcf; border-radius: 28px; background: #ffffff; color: #151515; font-size: 17px; font-weight: 600; text-decoration: none">Leave</a>
+<sc-if value="{{inFlow}}" hint-placeholder-val="{{ false }}"><button type="button" onClick="{{again}}" style="min-height: 56px; padding: 0 30px; border: 0; border-radius: 28px; background: #151515; color: #ffffff; font-family: inherit; font-size: 17px; font-weight: 700">Play again</button></sc-if>
+<sc-if value="{{alone}}" hint-placeholder-val="{{ true }}"><a href="Lobby.dc.html" style="display: flex; align-items: center; min-height: 56px; padding: 0 30px; border-radius: 28px; background: #151515; color: #ffffff; font-size: 17px; font-weight: 700; text-decoration: none">Play again</a></sc-if>
+</div>
+</div>
+</section></sc-if>
+<canvas ref="{{inkRef}}" aria-hidden="true" style="position: absolute; inset: 0; z-index: 3; width: 100%; height: 100%; pointer-events: none"></canvas>
+</main>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"red":{"editor":"color","default":"#d92818"},"winner":{"editor":"enum","options":["you","a guest","a tie","co-op team","co-op, time ran out"],"default":"you"},"show":{"editor":"enum","options":["champion, then leaderboard","champion only","leaderboard only"],"default":"champion, then leaderboard"},"guests":{"editor":"enum","options":["1","2","4","7"],"default":"4"},"settings":{"editor":null},"host":{"editor":null},"avatar":{"editor":null},"result":{"editor":null},"onAgain":{"editor":null},"$preview":{"width":1440,"height":900}}'>
+// The same guests and colors as the lobby and the game
+const CREW = [
+{ id: 'mia', name: 'Mia', avatar: 'curls', color: '#ffe600' }, { id: 'jun', name: 'Jun', avatar: 'phones', color: '#3df06a' },
+{ id: 'leo', name: 'Leo', avatar: 'specs', color: '#46c2ff' }, { id: 'ana', name: 'Ana', avatar: 'bun', color: '#ff7ad1' },
+{ id: 'kai', name: 'Kai', avatar: 'beanie', color: '#ffa02e' }, { id: 'noor', name: 'Noor', avatar: 'scarf', color: '#bd93ff' },
+{ id: 'tess', name: 'Tess', avatar: 'waves', color: '#35e3cf' }
+];
+const HOLD = 5; // seconds on the champion before the leaderboard
+// Sample results for looking at this page by itself: who found each word, null for a word nobody found
+const WORDS = ['TIGER', 'PANDA', 'HORSE', 'GIRAFFE', 'MONKEY', 'OTTER', 'CAMEL', 'RABBIT', 'ZEBRA', 'FALCON', 'KOALA', 'LIZARD'];
+const SAMPLE = { you: ['me', 'me', 'me', 'me', 'me', 0, 0, 0, 1, 1, 2, null], 'a guest': [0, 0, 0, 0, 0, 'me', 'me', 'me', 1, 1, 2, null], 'a tie': ['me', 'me', 'me', 'me', 1, 0, 0, 0, 0, 1, 2, null], 'co-op team': ['me', 'me', 'me', 0, 0, 1, 1, 2, 3, 'me', 0, 1], 'co-op, time ran out': ['me', 'me', 'me', 0, 0, 1, 1, 2, 3, null, null, null] };
+class Component extends DCLogic {
+constructor(props) {
+super(props);
+for (const k of ['stage', 'champ', 'board', 'ink', 'wait', 'bank']) this[k + 'Ref'] = (el) => { this[k + 'El'] = el; };
+this.skip = () => this.advance();
+this.again = () => this.props.onAgain && this.props.onAgain();
+this.state = { faces: {}, step: this.opening() };
+}
+// Co-op has no ranking: it ends on one screen, a win or a loss for the whole team
+coop() { return this.rules().startsWith('Co-op'); }
+rules() { return this.props.settings || ((this.props.winner || '').startsWith('co-op') ? 'Co-op' : 'Race') + ', Animals, 12 × 12, 5 minutes'; }
+opening() { if (this.coop()) return 'champ'; return this.props.show === 'leaderboard only' ? 'board' : 'champ'; }
+calm() { return !window.gsap || matchMedia('(prefers-reduced-motion: reduce)').matches; }
+// The viewer only resolves picture paths written in the markup, so read each finished address from the hidden set
+async loadFaces() {
+for (let i = 0; i < 200 && !this.gone; i++) {
+const pics = [...(this.bankEl ? this.bankEl.children : [])];
+if (pics.length && pics.every((p) => p.naturalWidth)) { this.setState({ faces: Object.fromEntries(pics.map((p) => [p.dataset.id, p.src])) }); return; }
+await new Promise((r) => setTimeout(r, 50));
+}
+}
+async componentDidMount() {
+this.loadFaces();
+for (let i = 0; i < 100 && !(window.ResultsKit && window.gsap && this.state.faces.cap); i++) await new Promise((r) => setTimeout(r, 50));
+if (!this.gone) { this.ready = true; this.play(); }
+}
+componentWillUnmount() { this.gone = true; this.halt(); }
+componentDidUpdate(prev) {
+if (prev && this.ready && ['winner', 'show', 'guests'].some((k) => prev[k] !== this.props[k])) { this.halt(); this.setState({ step: this.opening() }, () => this.play()); }
+}
+halt() { clearTimeout(this.timer); if (this.ctx) this.ctx.revert(); this.ctx = null; if (this.party) this.party(); this.party = null; this.moving = false; }
+play() {
+if (this.gone) return;
+if (this.state.step === 'board') { this.enterBoard(null); return; }
+const g = window.gsap, stay = this.coop() || this.props.show === 'champion only';
+if (!stay) this.timer = setTimeout(() => this.advance(), HOLD * 1000);
+if (!g || !this.champEl) return;
+this.ctx = g.context(() => {
+if (!stay && this.waitEl) g.fromTo(this.waitEl, { scaleX: 0 }, { scaleX: 1, duration: HOLD, ease: 'none' });
+if (this.calm()) return;
+const q = g.utils.selector(this.champEl), tl = g.timeline();
+g.to(q('[data-rays]'), { rotation: 360, duration: 60, ease: 'none', repeat: -1 });
+tl.from(q('[data-badge]'), { scale: 0, rotation: -140, duration: 0.9, ease: 'back.out(1.5)', transformOrigin: '50% 50%' })
+.from(q('[data-rays]'), { scale: 0.3, opacity: 0, duration: 0.8, ease: 'power2.out' }, 0.25)
+.from(q('[data-champ]'), { scale: 0, duration: 0.6, ease: 'back.out(2)', stagger: 0.1 }, 0.5)
+.from(q('[data-in]'), { y: 26, opacity: 0, duration: 0.5, ease: 'power3.out', stagger: 0.09 }, 0.7)
+.from(q('[data-chip]'), { clipPath: 'inset(-10% 100% -10% -4%)', duration: 0.4, ease: 'power2.inOut', stagger: 0.09 }, 1);
+g.to(q('[data-badge]'), { y: -6, duration: 2, ease: 'sine.inOut', yoyo: true, repeat: -1, delay: 1 });
+}, this.champEl);
+if (!this.calm() && this.tally().won) this.burst = setTimeout(() => { if (this.gone || !this.champEl) return; const s = this.stageEl.getBoundingClientRect(), b = this.champEl.querySelector('[data-badge]').getBoundingClientRect(), k = s.width / this.stageEl.offsetWidth || 1; this.party = window.ResultsKit.confetti(this.inkEl, { x: (b.left + b.width / 2 - s.left) / k, y: (b.top + b.height / 2 - s.top) / k }, [this.props.red ?? '#d92818', ...CREW.map((c) => c.color)]); }, 550);
+}
+// The winner's picture travels from the badge to first place, so both screens read as one move
+advance() {
+if (this.moving || this.gone || this.state.step === 'board') return;
+this.moving = true; clearTimeout(this.timer);
+const g = window.gsap, from = new Map([...this.champEl.querySelectorAll('[data-champ]')].map((el) => [el.dataset.champ, el.getBoundingClientRect()]));
+const turn = () => { if (this.gone) return; if (this.ctx) this.ctx.kill(); this.ctx = null; this.setState({ step: 'board' }, () => { this.moving = false; this.enterBoard(from); }); };
+if (this.calm()) { turn(); return; }
+const q = g.utils.selector(this.champEl);
+g.timeline({ onComplete: turn }).to(q('[data-in]'), { y: -18, opacity: 0, duration: 0.28, ease: 'power2.in', stagger: { each: 0.03, from: 'end' }, overwrite: true }, 0)
+.to(q('[data-badge],[data-rays]'), { scale: 0.5, opacity: 0, duration: 0.4, ease: 'power2.in', transformOrigin: '50% 50%', overwrite: true }, 0.08);
+}
+enterBoard(from) {
+if (this.calm() || !this.boardEl) return;
+const g = window.gsap;
+this.ctx = g.context(() => {
+const q = g.utils.selector(this.boardEl);
+g.from(q('[data-wave]'), { yPercent: -100, duration: 0.9, ease: 'power3.out' });
+q('[data-pod]').forEach((li, i) => {
+const img = li.querySelector('[data-face]'), was = from && from.get(li.dataset.pod);
+if (was) {
+const now = img.getBoundingClientRect(), k = now.width / img.offsetWidth || 1;
+g.from(img, { x: (was.left + was.width / 2 - now.left - now.width / 2) / k, y: (was.top + was.height / 2 - now.top - now.height / 2) / k, scale: was.width / now.width, duration: 0.9, ease: 'power3.inOut' });
+g.from(li.querySelectorAll('[data-name],[data-face] + span'), { opacity: 0, y: 10, duration: 0.4, delay: 0.8 });
+} else g.from(li, { y: 60, opacity: 0, duration: 0.6, delay: 0.45 + i * 0.08, ease: 'back.out(1.6)' });
+});
+g.from(q('[data-party]'), { scale: 0.4, opacity: 0, duration: 0.6, delay: 0.85, ease: 'back.out(2)', transformOrigin: '50% 60%' });
+g.from(q('[data-rise]'), { y: 28, opacity: 0, duration: 0.5, delay: 0.55, stagger: 0.07, ease: 'power3.out' });
+}, this.boardEl);
+}
+tally() {
+const n = Math.min(7, parseInt(this.props.guests ?? 4, 10) || 0), crew = CREW.slice(0, n), coop = this.coop();
+// A finished game passes [word, finder] pairs; by itself the page uses the sample
+const pairs = this.props.result ? JSON.parse(this.props.result) : SAMPLE[this.props.winner || 'you'].map((w, i) => [WORDS[i], w === null ? null : w === 'me' ? 'me' : coop && w !== null && n ? crew[w % n].id : crew[w] ? crew[w].id : null]);
+const of = (id) => pairs.filter((p) => p[1] === id).map((p) => p[0]);
+const all = [{ id: 'me', name: this.props.host || 'Sam', avatar: this.props.avatar || 'cap', color: this.props.red ?? '#d92818' }, ...crew].map((p, i) => ({ ...p, i, found: of(p.id) })).sort((a, b) => b.found.length - a.found.length || a.i - b.i);
+all.forEach((p) => { p.place = 1 + all.findIndex((o) => o.found.length === p.found.length); });
+const missed = of(null), champs = coop ? [...all].sort((a, b) => a.i - b.i) : all.filter((p) => p.place === 1 && p.found.length);
+return { pairs, all, champs, missed, coop, won: coop ? !missed.length : champs.some((p) => p.id === 'me') };
+}
+renderVals() {
+const s = this.state, t = this.tally(), mine = this.props.avatar || 'cap', src = (p) => s.faces[p.id !== 'me' && p.avatar === mine ? 'cap' : p.avatar], words = (n) => n + (n === 1 ? ' word' : ' words');
+const names = t.champs.map((p) => p.id === 'me' ? 'You' : p.name), list = names.length > 2 ? names.slice(0, -1).join(', ') + ' and ' + names.at(-1) : names.join(' and ');
+const lead = t.champs[0] || t.all[0], lost = t.coop && !t.won, color = lost ? '#8a8a8a' : t.coop ? (this.props.red ?? '#d92818') : lead.color, mix = (a, to) => 'color-mix(in srgb, ' + color + ' ' + a + '%, ' + to + ')', got = t.champs.flatMap((p) => p.found.map((text) => ({ text, color: p.color, ink: p.id === 'me' ? '#ffffff' : '#151515' })));
+const total = t.pairs.length, top = lead.found.length, next = t.all.find((p) => p.place > 1), longest = got.reduce((a, w) => w.text.length > a.length ? w.text : a, '');
+const gap = next ? top - next.found.length : 0, who = (p) => p.id === 'me' ? 'you' : p.name;
+const facts = [{ big: longest || 'None', small: 'Longest word' }, lost ? { big: words(t.missed.length) + ' left', small: t.missed.length < 4 ? t.missed.join(', ') : t.missed.slice(0, 3).join(', ') + ' and ' + (t.missed.length - 3) + ' more' } : t.coop ? { big: t.all.length + ' players', small: 'One team' } : t.champs.length > 1 ? { big: words(top) + ' each', small: 'Shared first place' } : { big: words(gap) + ' ahead', small: next ? 'Of ' + who(next) : 'Of everyone' }];
+const three = t.all.slice(0, 3), seat = (p) => ({ id: p.id, name: p.id === 'me' ? p.name + ' (you)' : p.name, src: src(p), color: p.color, place: p.place, said: words(p.found.length), list: p.found.join(', ') });
+const out = {}, many = t.champs.length;
+for (const k of ['stage', 'champ', 'board', 'ink', 'wait', 'bank']) out[k + 'Ref'] = this[k + 'Ref'];
+return { ...out, first: s.step === 'champ', second: s.step === 'board', skip: this.skip, again: this.again, inFlow: !!this.props.onAgain, alone: !this.props.onAgain,
+about: this.rules().split(', ').slice(0, 3).join(', '), soft: s.step === 'board' ? '#4a4a4a' : '#636363',
+title: t.coop ? (lost ? 'Time ran out' : 'Your team won') : many ? list + ' won' : 'Nobody scored',
+score: t.coop ? total - t.missed.length : top, scoreOf: (t.coop ? 'of ' + total + ' words found together' + (lost && t.missed.length < 4 ? '. So close!' : '') : 'of ' + total + ' words found' + (many > 1 ? ' each' : '')),
+champs: t.champs.map((p) => ({ id: p.id, src: src(p), color: p.color, size: many > 4 ? 0.26 : many > 2 ? 0.34 : 0.44, tuck: many > 1 ? '-3px' : '0' })), words: got, facts,
+solo: !t.coop, team: t.coop, rays: lost ? 'hidden' : 'visible',
+// In co-op the badge shows a check for a win and a clock for time running out
+teamWon: t.coop && t.won, teamLost: lost,
+ray: mix(26, 'transparent'), rim: color, deep: mix(72, '#151515'), face: mix(88, '#151515'), tint: mix(t.won ? 30 : 42, '#ffffff'),
+podium: [three[2], three[0], three[1]].filter(Boolean).map((p) => ({ ...seat(p), size: p === three[0] ? 1 : 0.74, lift: p === three[0] ? '30px' : '0', party: p === three[0] && t.won })),
+rest: t.all.slice(3).map(seat), anyMissed: t.missed.length > 0, missed: t.missed.join(', ')
+};
+}
+}
+</script>
+</body>
+</html>

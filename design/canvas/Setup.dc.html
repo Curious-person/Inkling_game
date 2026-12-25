@@ -1,0 +1,216 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>New game setup</title>
+<script src="./support.js"></script>
+<script src="./gsap.min.js"></script>
+<script src="./setup-media.js"></script>
+<script src="./lobby.js"></script>
+<script src="./game.js"></script>
+<script src="./results.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Grandstander:wght@100&family=Manrope:wght@400;500;600;700;800&display=swap">
+<style>
+body{margin:0;background:#fff}
+a{color:#151515}a:hover{color:#151515}
+button:focus-visible,a:focus-visible,input[type="text"]:focus-visible{outline:3px solid #d92818;outline-offset:3px}
+h2:focus{outline:none}
+.step{background-color:transparent}.step:not(:disabled):hover{background-color:#f5f5f5}.step[aria-current="step"],.step[aria-current="step"]:hover{background-color:#ededed}
+.card:hover{border-color:#8a8a8a}.card.on{border-color:#151515;box-shadow:inset 0 0 0 1px #151515}
+.card:has(input:focus-visible){outline:3px solid #d92818;outline-offset:3px}.card.off{border-style:dashed;cursor:default}.card.off:hover{border-color:#d4d4d4}
+@media (max-width:640px){.banner-face{display:none}}
+.face img{border:4px solid transparent}.face:hover img{border-color:#cfcfcf}.face.on img{border-color:#d92818}.face:has(input:focus-visible){outline:3px solid #151515;outline-offset:3px}
+.ink{clip-path:inset(-4px 100% -4px -4px);transition:clip-path .4s cubic-bezier(.6,0,.3,1)}.card.on .ink{clip-path:inset(-4px)}
+@media (max-width:760px){.side{border-right:0!important;border-bottom:1px solid #e6e6e6;padding:10px 12px!important}.steps{flex-direction:row!important;justify-content:space-between}.step{flex:0 0 auto;padding:6px!important;min-width:44px;justify-content:center}.words{display:none!important}.pen{display:none}.pairs{grid-template-columns:repeat(2,minmax(0,1fr))!important}.banner{height:220px!important}.main{padding:16px 16px 28px!important}}
+@media (prefers-reduced-motion:reduce){.ink{transition:none}}
+</style>
+</helmet>
+<sc-if value="{{asking}}" hint-placeholder-val="{{ true }}">
+<div style="min-height: 100vh; display: flex; flex-direction: column; background: #ffffff; color: #151515; font-family: Manrope, 'Helvetica Neue', sans-serif">
+<div ref="{{bankRef}}" hidden=""><img src="./avatar-cap.png" data-id="cap" alt=""><img src="./avatar-curls.png" data-id="curls" alt=""><img src="./avatar-bun.png" data-id="bun" alt=""><img src="./avatar-specs.png" data-id="specs" alt=""><img src="./avatar-phones.png" data-id="phones" alt=""><img src="./avatar-scarf.png" data-id="scarf" alt=""><img src="./avatar-beanie.png" data-id="beanie" alt=""><img src="./avatar-waves.png" data-id="waves" alt=""></div>
+<header style="display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 8px 20px; border-bottom: 1px solid #e6e6e6">
+<div style="display: flex; align-items: center; gap: 12px">
+<a href="Main.dc.html" aria-label="Back to the home page" style="box-sizing: border-box; display: flex; align-items: center; justify-content: center; width: 44px; height: 44px; border: 1px solid #dcdcdc; border-radius: 10px"><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M11 3.5 L5.5 9 L11 14.5" fill="none" stroke="#151515" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"></path></svg></a>
+<p style="margin: 0; display: flex; gap: 6px; font-size: 17px; font-weight: 700"><span>Inkling</span><span style="color: #6b6b6b; font-weight: 500">New game</span></p>
+</div>
+<p aria-live="polite" style="margin: 0; font-size: 15px; font-weight: 600">{{progress}}</p>
+</header>
+<div style="flex: 1; display: flex; flex-wrap: wrap; align-items: stretch">
+<nav class="side" aria-label="Setup progress" style="flex: 1 1 280px; box-sizing: border-box; padding: 14px 12px; border-right: 1px solid #e6e6e6">
+<ol class="steps" style="display: flex; flex-direction: column; gap: 6px; margin: 0; padding: 0; list-style: none">
+<sc-for list="{{steps}}" as="s" hint-placeholder-count="5"><li><button type="button" class="step" aria-current="{{s.current}}" aria-label="{{s.aria}}" disabled="{{s.locked}}" onClick="{{s.go}}" style="box-sizing: border-box; display: flex; align-items: center; gap: 12px; width: 100%; min-height: 56px; padding: 8px 10px; border: 0; border-radius: 11px; color: #151515; font-family: inherit; text-align: left; cursor: {{s.cursor}}">
+<span style="flex: none; box-sizing: border-box; display: flex; align-items: center; justify-content: center; width: 30px; height: 30px; border: 1px solid {{s.edge}}; border-radius: 8px; background-color: {{s.fill}}; color: {{s.ink}}; font-size: 14px; font-weight: 700"><sc-if value="{{s.done}}" hint-placeholder-val="{{ false }}"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M2.5 7.5 L5.7 10.6 L11.5 3.8" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path></svg></sc-if><sc-if value="{{s.todo}}" hint-placeholder-val="{{ true }}">{{s.n}}</sc-if></span>
+<span class="words" style="display: flex; flex-direction: column; gap: 1px"><span style="font-size: 16px; font-weight: 600; color: {{s.text}}">{{s.name}}</span><sc-if value="{{s.value}}" hint-placeholder-val="{{ false }}"><span style="font-size: 14px; font-weight: 500; color: #636363">{{s.value}}</span></sc-if></span>
+</button></li></sc-for>
+</ol>
+</nav>
+<main class="main" style="flex: 999 1 560px; min-width: 0; box-sizing: border-box; padding: 28px 40px 40px">
+<div style="max-width: 1180px; margin: 0 auto; display: flex; flex-direction: column; gap: 32px">
+<section class="banner" aria-label="Your game so far" style="position: relative; height: 320px; overflow: hidden; border: 1px solid #151515; border-radius: 18px; background: #ffffff">
+<canvas ref="{{mediaRef}}" aria-hidden="true" style="position: absolute; inset: 0; width: 100%; height: 100%"></canvas>
+<img class="pen" ref="{{penA}}" src="./pen-left.png" alt="" style="position: absolute; left: -132px; bottom: -190px; width: 480px; height: 336px">
+<img class="pen" ref="{{penB}}" src="./pen-right.png" alt="" style="position: absolute; right: -150px; bottom: -196px; width: 480px; height: 336px">
+<div style="position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; padding: 0 16px; text-align: center">
+<sc-if value="{{naming}}" hint-placeholder-val="{{ false }}"><img class="banner-face" src="{{avatarSrc}}" alt="" style="box-sizing: border-box; width: 88px; height: 88px; margin-bottom: 8px; border: 4px solid {{red}}; border-radius: 20px"></sc-if>
+<p style="margin: 0; font-size: 16px; font-weight: 700">{{bannerLabel}}</p>
+<p ref="{{titleRef}}" style="margin: 0; font-family: Grandstander, 'Comic Neue', cursive; font-weight: 100; font-size: {{titleSize}}; line-height: 1.05; letter-spacing: -0.02em; white-space: nowrap">{{bannerTitle}}</p>
+<p style="margin: 0; font-size: 16px; line-height: 1.4; font-weight: 500">{{bannerNote}}</p>
+</div>
+</section>
+<form onSubmit="{{next}}" novalidate="" style="display: flex; flex-direction: column; gap: 24px">
+<div style="display: flex; flex-direction: column; gap: 6px">
+<h2 ref="{{headRef}}" id="question" tabindex="-1" style="margin: 0; font-size: 28px; line-height: 1.25; font-weight: 600; letter-spacing: -0.015em">{{question}}</h2>
+<p style="margin: 0; font-size: 16px; line-height: 1.5; color: #636363">{{help}}</p>
+</div>
+<sc-if value="{{choosing}}" hint-placeholder-val="{{ true }}">
+<div role="radiogroup" class="{{pairs}}" aria-labelledby="question" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(230px, 100%), 1fr)); gap: 14px">
+<sc-for list="{{options}}" as="o" hint-placeholder-count="3"><label class="{{o.cls}}" style="position: relative; box-sizing: border-box; display: flex; flex-direction: column; gap: 10px; padding: 18px 20px 20px; border: 1px solid #d4d4d4; border-radius: 16px; background-color: #ffffff; cursor: pointer">
+<input type="radio" name="{{field}}" value="{{o.id}}" checked="{{o.on}}" disabled="{{o.off}}" onChange="{{o.pick}}" style="position: absolute; width: 1px; height: 1px; margin: 0; opacity: 0">
+<sc-if value="{{o.big}}" hint-placeholder-val="{{ false }}"><span aria-hidden="true" style="font-family: Grandstander, 'Comic Neue', cursive; font-weight: 100; font-size: 60px; line-height: 1; letter-spacing: -0.02em; white-space: nowrap">{{o.big}}</span></sc-if>
+<span style="display: flex; align-items: center; justify-content: space-between; gap: 8px"><span style="position: relative; font-size: 20px; line-height: 1.3; font-weight: 600">{{o.name}}<svg class="ink" viewBox="0 0 112 40" preserveAspectRatio="none" aria-hidden="true" style="position: absolute; left: -10px; top: -5px; width: calc(100% + 20px); height: 36px; pointer-events: none; mix-blend-mode: multiply"><path d="M7.5 13 C 20 7, 35 6.2, 53 9.4 C 71 12.6, 88 12.2, 105 7.2 C 104.6 12.5, 103.6 19, 101.5 26.4 C 87 31.6, 70 32.4, 52 29.6 C 35 27, 20 27.8, 5 32.4 C 4.6 26, 5.6 19, 7.5 13 Z" fill="{{red}}" stroke="{{red}}" stroke-width="4" stroke-linejoin="round" opacity="0.9"></path></svg></span><sc-if value="{{o.tag}}" hint-placeholder-val="{{ false }}"><span style="font-size: 14px; font-weight: 600; color: #636363">{{o.tag}}</span></sc-if></span>
+<span style="font-size: 15px; line-height: 1.45; color: #636363">{{o.text}}</span>
+</label></sc-for>
+</div>
+</sc-if>
+<sc-if value="{{naming}}" hint-placeholder-val="{{ false }}">
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr)); gap: 14px">
+<div style="box-sizing: border-box; display: flex; flex-direction: column; gap: 8px; padding: 22px; border: 1px solid #d4d4d4; border-radius: 16px">
+<label for="nickname" style="font-size: 16px; font-weight: 700">Your nickname</label>
+<input ref="{{nickRef}}" id="nickname" type="text" maxlength="16" autocomplete="nickname" value="{{nickname}}" onChange="{{typeName}}" aria-invalid="{{nameBad}}" aria-describedby="nick-note" style="box-sizing: border-box; width: 100%; height: 56px; padding: 0 16px; border: 1px solid {{nameEdge}}; border-radius: 12px; background: #ffffff; color: #151515; font-family: inherit; font-size: 18px; font-weight: 500">
+<p id="nick-note" aria-live="polite" style="margin: 0; font-size: 14px; line-height: 1.45; color: {{noteColor}}">{{nameNote}}</p>
+<fieldset style="margin: 10px 0 0; padding: 0; border: 0"><legend style="padding: 0; margin-bottom: 10px; font-size: 16px; font-weight: 700">Your picture</legend>
+<div class="faces" style="display: grid; grid-template-columns: repeat(4, minmax(0, 92px)); gap: 12px"><sc-for list="{{avatars}}" as="a" hint-placeholder-count="8"><label class="{{a.cls}}" style="position: relative; display: block; max-width: 92px; border-radius: 18px; cursor: pointer"><input type="radio" name="avatar" value="{{a.id}}" checked="{{a.on}}" onChange="{{a.pick}}" aria-label="{{a.label}}" style="position: absolute; width: 1px; height: 1px; margin: 0; opacity: 0"><img src="{{a.src}}" alt="" style="display: block; box-sizing: border-box; width: 100%; aspect-ratio: 1; border-radius: 18px"><sc-if value="{{a.on}}" hint-placeholder-val="{{ false }}"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" style="position: absolute; right: -5px; top: -5px"><circle cx="12" cy="12" r="11" fill="#151515" stroke="#ffffff" stroke-width="2"></circle><path d="M7.5 12.4 L10.7 15.4 L16.3 8.8" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path></svg></sc-if></label></sc-for></div>
+</fieldset>
+</div>
+<dl style="box-sizing: border-box; display: flex; flex-direction: column; justify-content: space-between; margin: 0; padding: 10px 22px; border: 1px solid #d4d4d4; border-radius: 16px">
+<sc-for list="{{summary}}" as="r" hint-placeholder-count="4"><div style="display: flex; align-items: center; gap: 12px; min-height: 48px"><dt style="flex: 0 0 96px; font-size: 15px; color: #636363">{{r.name}}</dt><dd style="flex: 1; margin: 0; font-size: 16px; font-weight: 600">{{r.value}}</dd><dd style="margin: 0"><button type="button" onClick="{{r.edit}}" aria-label="{{r.aria}}" style="min-width: 44px; min-height: 44px; padding: 0; border: 0; background: none; color: #151515; font-family: inherit; font-size: 15px; font-weight: 600; text-decoration: underline; text-underline-offset: 4px; cursor: pointer">Change</button></dd></div></sc-for>
+</dl>
+</div>
+</sc-if>
+<div style="display: flex; align-items: center; justify-content: space-between; gap: 16px; padding-top: 4px">
+<div><sc-if value="{{canBack}}" hint-placeholder-val="{{ false }}"><button type="button" onClick="{{back}}" style="min-height: 56px; padding: 0 26px; border: 1px solid #cfcfcf; border-radius: 28px; background: #ffffff; color: #151515; font-family: inherit; font-size: 17px; font-weight: 600; cursor: pointer">Back</button></sc-if></div>
+<button type="submit" style="min-height: 56px; padding: 0 34px; border: 0; border-radius: 28px; background: #151515; color: #ffffff; font-family: inherit; font-size: 17px; font-weight: 700; cursor: pointer">{{nextText}}</button>
+</div>
+</form>
+</div>
+</main>
+</div>
+</div>
+</sc-if>
+<sc-if value="{{made}}" hint-placeholder-val="{{ false }}"><dc-import name="Lobby" host="{{nickname}}" avatar="{{avatar}}" settings="{{settings}}" on-cancel="{{back}}" hint-size="100%,900px"></dc-import></sc-if>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"red":{"editor":"color","default":"#d92818"},"$preview":{"width":1440,"height":960}}'>
+const FACES = [['cap', 'Green cap'], ['curls', 'Curly hair'], ['bun', 'Hair in a bun'], ['specs', 'Glasses and beard'], ['phones', 'Headphones'], ['scarf', 'Teal headscarf'], ['beanie', 'Yellow beanie'], ['waves', 'Long red hair']];
+const theme = (id, words) => ({ id: id.toLowerCase(), name: id, words, text: words.slice(0, 3).map((w) => w.toLowerCase()).join(', ') });
+const STEPS = [
+{ key: 'mode', name: 'Game mode', question: 'How do you want to play?', help: 'Both modes are live and timed, for up to 8 players.', options: [
+{ id: 'race', name: 'Race', text: 'Find the most words. Each one is worth a point.', note: 'The most words found wins' },
+{ id: 'coop', name: 'Co-op', text: 'Clear the whole grid together before time runs out.', note: 'Everyone clears the grid together' },
+{ id: 'teams', name: 'Teams', text: 'Two teams compete on one grid.', tag: 'Coming later', off: true }] },
+{ key: 'theme', name: 'Theme', question: 'What should the words be about?', help: 'Every game picks new words from the theme you choose.', options: [
+theme('Animals', ['TIGER', 'OTTER', 'PANDA', 'ZEBRA']), theme('Food', ['BREAD', 'MANGO', 'PASTA', 'OLIVE']),
+theme('Ocean', ['CORAL', 'WHALE', 'SQUID', 'SHELL']), theme('Space', ['COMET', 'ORBIT', 'SOLAR', 'LUNAR']),
+theme('Sports', ['RUGBY', 'SERVE', 'RELAY', 'SCORE']), theme('Music', ['PIANO', 'CHORD', 'TEMPO', 'DRUMS']),
+theme('Nature', ['RIVER', 'MAPLE', 'STORM', 'CLIFF']), theme('Travel', ['HOTEL', 'TRAIN', 'BEACH', 'ROUTE'])] },
+{ key: 'grid', name: 'Grid size', question: 'How big should the grid be?', help: 'A bigger grid hides more words.', options: [
+{ id: 's', name: 'Small', big: '10 × 10', text: '8 words to find', rows: 6 },
+{ id: 'm', name: 'Medium', big: '12 × 12', text: '12 words to find', rows: 7 },
+{ id: 'l', name: 'Large', big: '15 × 15', text: '18 words to find', rows: 9 }] },
+{ key: 'time', name: 'Time limit', question: 'How long should the game last?', help: 'The game ends early if every word is found.', options: [
+{ id: '3', name: '3 minutes', big: '3:00', text: 'A quick round' },
+{ id: '5', name: '5 minutes', big: '5:00', text: 'A balanced round' },
+{ id: '10', name: '10 minutes', big: '10:00', text: 'Room to hunt slowly' }] },
+{ key: 'name', name: 'Create game', question: 'Who is hosting?', help: 'Friends see your nickname and picture next to your live cursor.' }
+];
+class Component extends DCLogic {
+constructor(props) {
+super(props);
+this.bankRef = (el) => { this.bankEl = el; };
+this.state = { step: 0, reached: 0, made: false, nickname: '', avatar: 'cap', faces: {}, nameBad: false, pick: { mode: 'race', theme: 'animals', grid: 'm', time: '5' } };
+this.mediaRef = (el) => { this.canvas = el; };
+this.titleRef = (el) => { this.title = el; };
+this.headRef = (el) => { this.head = el; };
+this.nickRef = (el) => { this.nick = el; };
+this.penA = (el) => { this.left = el; };
+this.penB = (el) => { this.right = el; };
+this.typeName = (e) => this.setState({ nickname: e.target.value, nameBad: false });
+this.back = () => this.state.made ? this.move(4) : this.move(this.state.step - 1);
+this.next = (e) => {
+e.preventDefault();
+const s = this.state;
+if (s.step < STEPS.length - 1) return this.move(s.step + 1);
+if (!s.nickname.trim()) { this.setState({ nameBad: true }); if (this.nick) this.nick.focus(); return; }
+this.setState({ made: true, nickname: s.nickname.trim() });
+};
+}
+move(step) { this.focusHead = true; this.setState((s) => ({ step, reached: Math.max(s.reached, step), made: false, nameBad: false })); }
+chosen(i) { const st = STEPS[i]; return st.options && st.options.find((o) => o.id === this.state.pick[st.key]); }
+// The viewer only resolves picture paths written in the markup, so read each finished address from the hidden set
+async loadFaces() {
+for (let i = 0; i < 200 && !this.gone; i++) {
+const pics = [...(this.bankEl ? this.bankEl.children : [])];
+if (pics.length && pics.every((p) => p.naturalWidth)) { this.setState({ faces: Object.fromEntries(pics.map((p) => [p.dataset.id, p.src])) }); return; }
+await new Promise((r) => setTimeout(r, 50));
+}
+}
+async componentDidMount() {
+this.loadFaces();
+for (let i = 0; i < 100 && !(window.SetupMedia && window.gsap); i++) await new Promise((r) => setTimeout(r, 50));
+if (this.gone || !window.SetupMedia) return;
+this.ready = true;
+this.paint();
+}
+componentWillUnmount() { this.gone = true; if (this.media) this.media.destroy(); }
+componentDidUpdate() {
+this.paint();
+if (this.focusHead) { this.focusHead = false; if (this.head) this.head.focus(); }
+}
+paint() {
+if (!this.ready) return;
+// The banner leaves the page while the lobby is open, so follow its canvas
+if (this.canvas !== this.mounted) { if (this.media) this.media.destroy(); this.media = this.canvas ? window.SetupMedia.mount(this.canvas) : null; this.mounted = this.canvas; }
+if (!this.media) return;
+this.media.show({ words: this.chosen(1).words, rows: this.chosen(2).rows, shared: this.state.pick.mode === 'coop' });
+const now = this.title && this.title.textContent, calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+if (this.shown && now !== this.shown && !calm && window.gsap) {
+window.gsap.fromTo(this.title, { y: 14, opacity: 0 }, { y: 0, opacity: 1, duration: 0.4, ease: 'power2.out', overwrite: true });
+window.gsap.fromTo([this.left, this.right], { y: 10 }, { y: 0, duration: 0.6, ease: 'back.out(2.5)', overwrite: true });
+}
+this.shown = now;
+}
+renderVals() {
+const s = this.state, st = STEPS[s.step], pick = this.chosen(s.step), last = STEPS.length - 1;
+const value = (i) => { const o = this.chosen(i); return o ? (i === 2 ? o.name + ', ' + o.big : o.name) : s.nickname.trim(); };
+const host = s.nickname.trim();
+const title = s.step === last ? (host || 'Your game') : pick.big || pick.name;
+return {
+mediaRef: this.mediaRef, titleRef: this.titleRef, headRef: this.headRef, nickRef: this.nickRef, penA: this.penA, penB: this.penB,
+red: this.props.red ?? '#d92818',
+progress: 'Step ' + (s.step + 1) + ' of ' + STEPS.length,
+steps: STEPS.map((x, i) => {
+const here = i === s.step && !s.made, seen = i <= s.reached, done = !here && (i < s.reached || s.made), v = seen ? value(i) : '';
+return { n: i + 1, name: x.name, value: v, done, todo: !done, locked: !seen, current: here ? 'step' : 'false', cursor: seen ? 'pointer' : 'default',
+aria: x.name + (v ? ', ' + v : '') + (done ? ', done' : ''),
+edge: done || here ? '#151515' : '#cfcfcf', fill: done ? '#151515' : '#ffffff', ink: seen ? '#151515' : '#636363', text: seen ? '#151515' : '#636363', go: () => this.move(i) };
+}),
+bannerLabel: s.step === last ? value(0) + ', ' + value(1) : st.name,
+bannerTitle: title, titleSize: title.length > 9 ? 'clamp(30px, 4.2vw, 60px)' : 'clamp(56px, 8vw, 112px)',
+bannerNote: s.step === last ? value(2) + ', ' + value(3) : pick.note || (s.step === 1 ? 'Words like ' + pick.text : pick.big ? (s.step === 2 ? pick.text : 'on the clock') : ''),
+asking: !s.made, made: s.made, choosing: !!st.options, naming: !st.options, avatar: s.avatar, bankRef: this.bankRef, avatarSrc: s.faces[s.avatar], settings: [value(0), value(1), this.chosen(2).big, value(3)].join(', '),
+avatars: FACES.map(([id, label]) => ({ id, label, src: s.faces[id], on: s.avatar === id, cls: 'face' + (s.avatar === id ? ' on' : ''), pick: () => this.setState({ avatar: id }) })),
+question: st.question, help: st.help, field: st.key, pairs: st.key === 'theme' ? 'pairs' : '',
+options: (st.options || []).map((o) => { const on = s.pick[st.key] === o.id; return { id: o.id, name: o.name, big: o.big || '', text: o.text, tag: o.tag || '', off: !!o.off, on, cls: 'card' + (on ? ' on' : '') + (o.off ? ' off' : ''), pick: () => this.setState((p) => ({ pick: { ...p.pick, [st.key]: o.id } })) }; }),
+nickname: s.nickname, typeName: this.typeName, nameBad: String(s.nameBad), nameEdge: s.nameBad ? '#c02010' : '#8a8a8a', noteColor: s.nameBad ? '#c02010' : '#636363',
+nameNote: s.nameBad ? 'Enter a nickname so your friends know who is hosting.' : 'Up to 16 characters.',
+summary: [0, 1, 2, 3].map((i) => ({ name: STEPS[i].name, value: value(i), aria: 'Change ' + STEPS[i].name.toLowerCase(), edit: () => this.move(i) })),
+canBack: s.step > 0, back: this.back, next: this.next, nextText: s.step === last ? 'Create game' : 'Next'
+};
+}
+}
+</script>
+</body>
+</html>
