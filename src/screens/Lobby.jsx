@@ -28,7 +28,7 @@ export default class Lobby extends React.Component {
     this.go = () => { SoundKit.music(null); this.setState({ starting: true, big: '3', over: false }, () => this.count(3)); };
     this.again = () => { SoundKit.music('menu'); clearTimeout(this.counting); this.setState({ starting: false, over: false }, () => this.start()); };
   }
-  address() { return 'inkling.example/k7tq'; }
+  address() { return 'inkling.example/k7tqmz'; }
   fixed() { const n = parseInt(this.props.guests, 10); return Number.isNaN(n) ? null : n; }
   count(n) {
     if (this.gone || !this.state.starting) return;

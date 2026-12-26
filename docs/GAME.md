@@ -5,7 +5,7 @@
 ```
 Home ── Create a game ── Setup ── Lobby ── 3, 2, 1 ── Game ── Results
   │                                 ▲                            │
-  └─ Join a game (not designed) ────┘◄──────── Play again ───────┘
+  └─ Join a game (type a code) ─────┘◄──────── Play again ───────┘
 ```
 
 ## Rules
@@ -45,11 +45,12 @@ Time is 3, 5 or 10 minutes.
 | Timer, end of game | Works on this device | Done |
 | Results | Works, from simulated finds | Done |
 | Sharing the link | Placeholder address | Room codes done |
+| Joining with a code | Window works; the lookup is simulated | Done |
 
 ## Still undecided
 
 - **Show or hide the word list.** Built with words showing. The suggestion is to keep that and add a switch in Setup that shows only word lengths.
-- **The guest's join page.** "Join a game" leads nowhere yet.
+- **The guest's join page.** "Join a game" checks a code, but nothing asks for a nickname and picture yet, and it opens the host's sample lobby.
 - **How to play.** The menu has placeholders where the demos go.
 - **More words.** Each theme has 18, exactly one Large game, so a second game repeats words: half of them on Medium, all of them on Large. The plan is to fill the pool from the Datamuse API. Check its current terms, limits and key requirement first, and review words before they go in.
 - **The web address** and where it is hosted.

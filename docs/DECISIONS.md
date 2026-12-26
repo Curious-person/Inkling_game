@@ -26,6 +26,8 @@ What was decided while designing Inkling, and why, so nobody has to explain it t
 
 **Music.** Two loops of one tune: a light one for Home, Setup, Lobby and Results, and a faster, slightly competitive one for the game. It has its own button on every screen, so people can keep the effects and lose the music.
 
+**Join a game.** A window on Home, not a page. The octopus marks words in blue ink above one field for the 6-character code. The button stays off until the code is complete. The octopus shakes its head at a wrong code and hops at a right one.
+
 ## Still open
 
 See "Still undecided" in [GAME.md](GAME.md).

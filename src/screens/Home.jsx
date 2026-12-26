@@ -2,6 +2,7 @@ import React from 'react';
 import * as HeroPen from '../engines/hero-pen.js';
 import { SoundKit } from '../engines/sound.js';
 import Brand from '../lib/Brand.jsx';
+import JoinGame from '../lib/JoinGame.jsx';
 import SoundButton from '../lib/SoundButton.jsx';
 import './Home.css';
 
@@ -25,7 +26,7 @@ const MODES = [
 export default class Home extends React.Component {
   constructor(props) {
     super(props);
-    this.state = { letters: 0, done: false, holding: false, open: false, mode: 0, step: 0 };
+    this.state = { letters: 0, done: false, holding: false, open: false, joining: false, mode: 0, step: 0 };
     this.stageRef = (el) => { this.stage = el; };
     this.nameRef = (el) => { this.nameEl = el; };
     this.inkRef = (el) => { this.ink = el; };
@@ -33,6 +34,10 @@ export default class Home extends React.Component {
     this.clear = () => this.pen && this.pen.clear();
     this.fill = () => this.pen && this.pen.fill();
     this.howRef = (el) => { this.how = el; };
+    this.join = () => this.setState({ joining: true, open: false });
+    this.stay = () => this.setState({ joining: false });
+    // Simulated: the sample lobby, until the live server can let a guest in
+    this.joined = (room) => { location.hash = '#/lobby?guests=' + room.guests; };
     // Mouse: hover opens, leaving closes after a short grace. Touch and keyboard: the button toggles.
     this.enter = (e) => { if (e.pointerType !== 'mouse' || e.buttons) return; clearTimeout(this.closing); this.hovering = true; this.setState({ open: true }); };
     this.leave = (e) => { if (e.pointerType !== 'mouse') return; this.hovering = false; clearTimeout(this.closing); this.closing = setTimeout(() => this.setState({ open: false }), 220); };
@@ -123,7 +128,7 @@ export default class Home extends React.Component {
               </div>
             ) : null}
           </div>
-          <a href="#join" className="join" style={{ '--ink': v.red, display: 'inline-flex', alignItems: 'center', minHeight: '44px', color: '#151515', fontSize: '15px', fontWeight: 600, textDecoration: 'none', pointerEvents: 'auto' }}><span>Join a game</span></a>
+          <button type="button" className="join" aria-haspopup="dialog" onClick={this.join} style={{ '--ink': v.red, display: 'inline-flex', alignItems: 'center', minHeight: '44px', padding: 0, border: 0, background: 'none', fontFamily: 'inherit', cursor: 'pointer', color: '#151515', fontSize: '15px', fontWeight: 600, pointerEvents: 'auto' }}><span>Join a game</span></button>
         </header>
         <div style={{ position: 'absolute', left: '20px', right: '20px', bottom: 'clamp(24px, 5vh, 48px)', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '18px', textAlign: 'center' }}>
           <p style={{ margin: 0, maxWidth: '420px', fontSize: '18px', lineHeight: 1.5, fontWeight: 500, textWrap: 'balance' }}>A word search you play live with friends. Pick a theme, share the link, start hunting.</p>
@@ -138,6 +143,7 @@ export default class Home extends React.Component {
         <canvas ref={v.glRef} aria-hidden="true" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', pointerEvents: 'none' }} />
         <p aria-live="polite" style={{ position: 'absolute', width: '1px', height: '1px', margin: 0, overflow: 'hidden', clipPath: 'inset(50%)' }}>{v.status}</p>
       </main>
+      {this.state.joining ? <JoinGame onClose={this.stay} onJoined={this.joined} /> : null}
     
       </div>
     );

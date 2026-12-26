@@ -93,6 +93,12 @@ Marker, paper, bubbles and wooden keys, plus a small cartoon crowd. Effects are 
 
 **Home.** The name fills the page, with a 3D highlighter lying across it that you can pick up and drag to mark the letters. "How to play" opens on hover or tap. "Join a game" gets a slanted red highlight that sweeps in behind the words, which turn white, on hover or keyboard focus.
 
+**Join a game.** A window over Home. The octopus is at the top, the title and code field below it, one black button at the bottom.
+- The octopus stays red. Its highlighter ink is blue `#46c2ff`, so red can mean "something is wrong" in this window. The same blue marks the code as it is typed. The color is set once, as `INK` in `src/engines/join-octopus.js`.
+- It writes in a loop, writes faster while a code is being checked, shakes its head at a problem, and hops with its arms up when the game is found. With reduced motion on, each of these is one still picture.
+- The button is off until all 6 characters are in. After "no such game" or "closed" it stays off until the code changes.
+- The code field has an off-black focus ring, the one exception to red focus rings, because a red outline here means the code did not work. The reason is always written underneath, with an icon.
+
 **Setup.** Steps on the left, one question at a time on the right, and a banner above that shows the choice so far: the theme's words get picked out in marker.
 
 **Lobby.** The host's picture sits in the middle of a red radar. Friends are live cursors around it, each with a picture and name in their color. Pictures stay on the side away from the center and never overlap. Anyone can draw, and ink fades five seconds after they lift the pen.

@@ -1,0 +1,46 @@
+/* The Join a game window. Everything is nested under one class, like the screens. */
+@keyframes join-in{from{opacity:0;transform:translateY(16px)}}
+@keyframes join-dim{from{opacity:0}}
+@keyframes join-caret{50%{opacity:0}}
+.join-game {
+  box-sizing:border-box;width:min(460px,calc(100vw - 24px));max-width:none;max-height:calc(100dvh - 24px);margin:auto;padding:0;border:0;border-radius:24px;
+  background:#fff;color:#151515;font-family:Manrope,'Helvetica Neue',sans-serif;box-shadow:0 24px 70px rgba(0,0,0,.24);overflow:auto;overscroll-behavior:contain;animation:join-in .4s cubic-bezier(.2,.8,.3,1);
+  &::backdrop{background:rgba(21,21,21,.5);animation:join-dim .25s ease-out}
+  *{box-sizing:border-box}
+  button{font-family:inherit;-webkit-tap-highlight-color:transparent}
+  button:focus-visible{outline:3px solid #d92818;outline-offset:3px}
+
+  .join-card{position:relative;display:flex;flex-direction:column;align-items:center;padding:28px 32px 32px;text-align:center}
+  .join-close{position:absolute;z-index:1;top:12px;right:12px;display:grid;place-items:center;width:44px;height:44px;padding:0;border:0;border-radius:50%;background:none;color:#151515;cursor:pointer}
+  .join-close:hover{background:#f3f3f3}
+  .join-stage{width:min(270px,76%);aspect-ratio:220/164}
+  h2{margin:16px 0 0;font-family:Grandstander,'Comic Neue',cursive;font-weight:100;font-size:44px;line-height:1.1;letter-spacing:-.01em}
+  label{margin:6px 0 16px;font-size:16px;font-weight:500;line-height:1.45}
+
+  .join-field{position:relative;isolation:isolate;width:100%;height:68px;padding:0 14px;border:1.5px solid #8a8a8a;border-radius:18px;transition:border-color .15s}
+  /* Off-black, not the usual red ring: here red means the code was wrong */
+  .join-field:focus-within{border-color:#151515;box-shadow:0 0 0 1.5px #151515}
+  .join-field[data-wrong=true]{border-color:#d92818;box-shadow:0 0 0 1.5px #d92818}
+  /* The real text field lies over the letters and is see-through */
+  input{position:absolute;inset:0;width:100%;height:100%;padding:0 20px;border:0;border-radius:inherit;outline:0;background:none;color:transparent;caret-color:transparent;font:600 26px Manrope,sans-serif;cursor:text}
+  input::selection{background:none;color:transparent}
+  /* One marker stroke grows under the code as you type */
+  .join-ink{position:absolute;z-index:-1;left:16px;top:12px;bottom:12px;width:calc((100% - 32px)*var(--typed));border-radius:2px;background:var(--ink);transform:skewX(-10deg);transition:width .22s cubic-bezier(.2,.8,.3,1)}
+  .join-slots{display:grid;grid-template-columns:repeat(6,1fr);height:100%;pointer-events:none}
+  .join-slots span{position:relative;display:grid;place-items:center;font-size:26px;font-weight:700}
+  .join-slots span:empty::after{content:"";width:18px;height:2.5px;border-radius:2px;background:#8a8a8a;transform:translateY(12px)}
+  .join-field:focus-within [data-here=true]::before{content:"";position:absolute;width:2px;height:30px;background:#151515;animation:join-caret 1.1s steps(1) infinite}
+  .join-field:focus-within [data-here=true]:empty::after{visibility:hidden}
+
+  #join-note{display:flex;align-items:flex-start;justify-content:center;gap:8px;min-height:42px;margin:12px 0 14px;font-size:15px;font-weight:500;line-height:1.4;color:#636363}
+  #join-note svg{flex:none;margin-top:1.5px}
+  #join-note[data-wrong=true]{color:#c21f11;font-weight:600}
+  .join-go{width:100%;min-height:56px;padding:0 30px;border:0;border-radius:28px;background:#151515;color:#fff;font-size:17px;font-weight:700;cursor:pointer;transition:background .15s,color .15s}
+  .join-go:disabled{background:#ededed;color:#636363;cursor:not-allowed}
+  .join-go[data-busy=true]{background:#151515;color:#fff;cursor:progress}
+
+  @media (max-width:480px){.join-card{padding:20px 18px 20px}.join-field{padding:0 8px}.join-ink{left:10px;width:calc((100% - 20px)*var(--typed))}h2{font-size:40px;margin-top:10px}}
+  /* A phone with its keyboard open */
+  @media (max-height:600px){.join-card{padding-top:14px;padding-bottom:16px}.join-stage{width:150px}h2{margin-top:4px;font-size:40px}label{margin:2px 0 8px}.join-field{height:58px}#join-note{margin:8px 0}}
+  @media (prefers-reduced-motion:reduce){&,&::backdrop{animation:none}.join-ink,.join-field,.join-go{transition:none}.join-slots [data-here=true]::before{animation:none}}
+}
