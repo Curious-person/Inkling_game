@@ -50,6 +50,16 @@ Made with GSAP. Things move like a hand with a marker: quick to start, soft to l
 - When scores change, rows slide to their new places so the eye can follow.
 - With reduced motion switched on, everything appears in its final place: no sweep, confetti or wandering cursors.
 
+## Loading screen
+
+White page, octopus in the middle, nothing else. It swims up from below the page in three strokes: the arms open, snap shut, and push the body up. It settles exactly into the logo, looks left, then right, and the first screen fades in. About 3.5 seconds, on a full page load only.
+
+- If the app needs longer, the octopus floats in place until it is ready.
+- Home is built behind it and shows only once its lettering and 3D pen are drawn. Nothing may pop in after the fade.
+- If loading fails, the octopus rests and the page says "Inkling couldn’t load" with a Try again button.
+- With reduced motion on, the logo is simply there until the screen is ready.
+- It lives in `public/loading.js` and not in GSAP, because it has to start before the app has downloaded. The timings are at the top of the file.
+
 ## Screens
 
 **Home.** The name fills the page, with a 3D highlighter lying across it that you can pick up and drag to mark the letters. "How to play" opens on hover or tap. "Join a game" gets a curved marker stroke.

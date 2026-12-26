@@ -35,6 +35,7 @@ There is no linter or type checker.
 - `src/lib/board.js` builds the letter grid: `buildBoard(words, size, seed)` always gives the same result for the same input.
 - `src/data/words.json` is the word pool for the screens. `003_starter_data.sql` has the same words, and a test fails if they differ.
 - `src/lib/Brand.jsx` is the logo in every header. It shows `public/favicon.svg`, which is also the tab icon.
+- `public/loading.js` is the loading screen. It runs before the bundle, so it has no imports. Home is built behind it and calls `onReady` once its pen is drawn; every other screen starts after it, and `Ready` in `App.jsx` tells it to leave. If a screen cannot load or crashes, `fail()` shows a message with a Try again button. It repeats the shapes in `public/favicon.svg`; a test fails if they differ.
 - `src/lib/crew.js` is the simulated guests. It goes away once players are real.
 - `scripts/db.js` gives one interface over PGlite (default) and a Postgres server (`DATABASE_URL`).
 
@@ -54,7 +55,7 @@ No hosting or realtime service has been chosen.
 ## Conventions
 
 - Names and on-screen text are plain and short. No jargon, and exclamation marks are rare.
-- GSAP for motion. Every animation needs a calm version for `prefers-reduced-motion`.
+- GSAP for motion, except the loading screen. Every animation needs a calm version for `prefers-reduced-motion`.
 - Layout is in inline styles; the CSS files hold only what inline cannot do (breakpoints, hover, focus). That is why they use `!important`.
 - Color is never the only signal: a finder's name or place is always written too.
 - Rules belong in SQL functions with a test, not in screens.

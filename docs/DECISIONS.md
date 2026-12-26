@@ -20,6 +20,8 @@ What was decided while designing Inkling, and why, so nobody has to explain it t
 
 **Logo.** The octopus, INK-33. A red ink drop with curious eyes came close but looked like blood. The eyes stayed. The octopus also squirts ink, has eight arms for eight players, and stays clear at 16 pixels. Icons with black parts were dropped because the black vanishes on dark browser tabs. Check trademarks before launch, because other brands use octopuses too.
 
+**Loading screen.** The octopus swims up from the bottom to the middle of a white page, looks left, then right. Home is built behind it, so its lettering and 3D pen are there when it fades. Every other screen starts only after it, so no game clock runs unseen. If loading fails, it says so and offers to try again.
+
 ## Still open
 
 See "Still undecided" in [GAME.md](GAME.md).

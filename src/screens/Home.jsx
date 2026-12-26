@@ -71,6 +71,11 @@ export default class Home extends React.Component {
   componentWillUnmount() { this.gone = true; clearTimeout(this.closing); if (this.joinInk) this.joinInk.kill(); if (this.pen) this.pen.destroy(); }
   async start() {
     if (this.gone || !HeroPen) return;
+    try { await this.mountPen(); } catch (e) { console.error(e); } // the page works without the pen
+    // Two frames on, the name and the pen have really been painted, so the loading screen can leave
+    requestAnimationFrame(() => requestAnimationFrame(() => { if (!this.gone && this.props.onReady) this.props.onReady(); }));
+  }
+  async mountPen() {
     this.pen = await HeroPen.mount({
       stage: this.stage, name: this.nameEl, ink: this.ink, gl: this.gl,
       red: this.props.red ?? '#d92818',
