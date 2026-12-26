@@ -1,7 +1,8 @@
 import React from 'react';
-import { gsap } from 'gsap';
 import * as HeroPen from '../engines/hero-pen.js';
+import { SoundKit } from '../engines/sound.js';
 import Brand from '../lib/Brand.jsx';
+import SoundButton from '../lib/SoundButton.jsx';
 import './Home.css';
 
 const MODES = [
@@ -32,18 +33,6 @@ export default class Home extends React.Component {
     this.clear = () => this.pen && this.pen.clear();
     this.fill = () => this.pen && this.pen.fill();
     this.howRef = (el) => { this.how = el; };
-    this.joinRef = (el) => { this.joinSvg = el; };
-    // Join a game: one paused GSAP timeline. Hover plays it, leaving reverses it from wherever it got to.
-    this.stroke = (on) => {
-      if (!this.joinInk) return;
-      if (matchMedia('(prefers-reduced-motion: reduce)').matches) this.joinInk.pause().progress(on ? 1 : 0);
-      else if (on) this.joinInk.timeScale(1).play();
-      else this.joinInk.timeScale(1.35).reverse();
-    };
-    this.inkIn = (e) => { if (e.pointerType === 'mouse' && !e.buttons) this.stroke(true); };
-    this.inkOut = (e) => { if (!e.currentTarget.matches(':focus-visible')) this.stroke(false); };
-    this.focusIn = (e) => { if (e.currentTarget.matches(':focus-visible')) this.stroke(true); };
-    this.focusOut = () => this.stroke(false);
     // Mouse: hover opens, leaving closes after a short grace. Touch and keyboard: the button toggles.
     this.enter = (e) => { if (e.pointerType !== 'mouse' || e.buttons) return; clearTimeout(this.closing); this.hovering = true; this.setState({ open: true }); };
     this.leave = (e) => { if (e.pointerType !== 'mouse') return; this.hovering = false; clearTimeout(this.closing); this.closing = setTimeout(() => this.setState({ open: false }), 220); };
@@ -58,17 +47,8 @@ export default class Home extends React.Component {
       this.setState({ step: next }); all[next].focus();
     };
   }
-  componentDidMount() { this.start(); this.setUpJoin(); }
-  async setUpJoin() {
-    if (this.gone || !gsap || !this.joinSvg) return;
-    const path = this.joinSvg.querySelector('mask path'), len = path.getTotalLength() + 1;
-    // The hand presses down, sweeps, then eases off; the stroke straightens slightly as it lands
-    this.joinInk = gsap.timeline({ paused: true })
-    .set(path, { strokeDasharray: len + ' ' + len })
-    .fromTo(path, { strokeDashoffset: len }, { strokeDashoffset: 0, duration: 0.55, ease: 'power2.inOut' }, 0)
-    .fromTo(this.joinSvg, { rotation: -2.5, transformOrigin: '0% 50%' }, { rotation: 0, duration: 0.55, ease: 'power2.out' }, 0);
-  }
-  componentWillUnmount() { this.gone = true; clearTimeout(this.closing); if (this.joinInk) this.joinInk.kill(); if (this.pen) this.pen.destroy(); }
+  componentDidMount() { SoundKit.music('menu'); this.start(); }
+  componentWillUnmount() { this.gone = true; clearTimeout(this.closing); if (this.pen) this.pen.destroy(); }
   async start() {
     if (this.gone || !HeroPen) return;
     try { await this.mountPen(); } catch (e) { console.error(e); } // the page works without the pen
@@ -91,7 +71,7 @@ export default class Home extends React.Component {
     return {
       stageRef: this.stageRef, nameRef: this.nameRef, inkRef: this.inkRef, glRef: this.glRef,
       clear: this.clear, fill: this.fill,
-      howRef: this.howRef, joinRef: this.joinRef, inkIn: this.inkIn, inkOut: this.inkOut, focusIn: this.focusIn, focusOut: this.focusOut, enter: this.enter, leave: this.leave, toggle: this.toggle, keys: this.keys, blur: this.blur,
+      howRef: this.howRef, enter: this.enter, leave: this.leave, toggle: this.toggle, keys: this.keys, blur: this.blur,
       open, expanded: String(open), chevron: open ? 'rotate(180deg)' : 'none',
       red: this.props.red ?? '#d92818',
       steps: mode.steps.map((t, i) => ({ id: 'how-step-' + (i + 1), label: (i + 1) + '. ' + t[0], title: t[1], on: String(i === s.step), tab: i === s.step ? 0 : -1, pick: () => this.setState({ step: i }) })),
@@ -143,15 +123,13 @@ export default class Home extends React.Component {
               </div>
             ) : null}
           </div>
-          <a href="#join" onPointerEnter={v.inkIn} onPointerLeave={v.inkOut} onFocus={v.focusIn} onBlur={v.focusOut} style={{ position: 'relative', display: 'inline-flex', alignItems: 'center', minHeight: '44px', color: '#151515', fontSize: '15px', fontWeight: 600, textDecoration: 'none', pointerEvents: 'auto' }}>Join a game<svg ref={v.joinRef} viewBox="0 0 112 40" preserveAspectRatio="none" aria-hidden="true" style={{ position: 'absolute', left: '-13px', top: '2px', width: 'calc(100% + 26px)', height: '40px', overflow: 'visible', pointerEvents: 'none', mixBlendMode: 'multiply' }}>
-              <mask id="join-ink" maskUnits="userSpaceOnUse" x="-10" y="-10" width="132" height="60"><path d="M-8 22 C 24 15, 46 17, 66 20 S 100 21, 122 16" fill="none" stroke="#ffffff" strokeWidth="44" strokeDasharray="0 999" /></mask>
-              <g mask="url(#join-ink)"><path d="M7.5 13 C 20 7, 35 6.2, 53 9.4 C 71 12.6, 88 12.2, 105 7.2 C 104.6 12.5, 103.6 19, 101.5 26.4 C 87 31.6, 70 32.4, 52 29.6 C 35 27, 20 27.8, 5 32.4 C 4.6 26, 5.6 19, 7.5 13 Z" fill={v.red} stroke={v.red} strokeWidth="4" strokeLinejoin="round" opacity="0.9" /></g>
-            </svg></a>
+          <a href="#join" className="join" style={{ '--ink': v.red, display: 'inline-flex', alignItems: 'center', minHeight: '44px', color: '#151515', fontSize: '15px', fontWeight: 600, textDecoration: 'none', pointerEvents: 'auto' }}><span>Join a game</span></a>
         </header>
         <div style={{ position: 'absolute', left: '20px', right: '20px', bottom: 'clamp(24px, 5vh, 48px)', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '18px', textAlign: 'center' }}>
           <p style={{ margin: 0, maxWidth: '420px', fontSize: '18px', lineHeight: 1.5, fontWeight: 500, textWrap: 'balance' }}>A word search you play live with friends. Pick a theme, share the link, start hunting.</p>
           <a href="#/setup" style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', minHeight: '56px', padding: '0 30px', borderRadius: '28px', background: '#151515', color: '#ffffff', fontSize: '17px', fontWeight: 700, textDecoration: 'none', whiteSpace: 'nowrap' }}>Create a game</a>
         </div>
+        <div className="home-music"><SoundButton music /></div>
         <div style={{ position: 'absolute', top: '58px', left: 0, right: 0, display: 'flex', justifyContent: 'center' }}>
           {v.marked ? (
             <button type="button" onClick={v.clear} style={{ minHeight: '44px', padding: '0 4px', border: 0, background: 'none', color: '#151515', fontFamily: 'inherit', fontSize: '15px', fontWeight: 600, textDecoration: 'underline', textUnderlineOffset: '4px', cursor: 'pointer' }}>Wipe it clean</button>

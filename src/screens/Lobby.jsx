@@ -4,7 +4,9 @@ import { AVATARS } from '../lib/avatars.js';
 import { CREW } from '../lib/crew.js';
 import { LobbyKit } from '../engines/lobby.js';
 import Game from './Game.jsx';
+import { SoundKit } from '../engines/sound.js';
 import Brand from '../lib/Brand.jsx';
+import SoundButton from '../lib/SoundButton.jsx';
 import './Lobby.css';
 
 const ARRIVALS = [3500, 8000, 14000, 21000], MINUTE = 60000;
@@ -23,19 +25,21 @@ export default class Lobby extends React.Component {
       this.setState({ copied: ok ? 'yes' : 'no' });
       clearTimeout(this.copying); this.copying = setTimeout(() => this.setState({ copied: '' }), 2600);
     };
-    this.go = () => { this.setState({ starting: true, big: '3', over: false }, () => this.count(3)); };
-    this.again = () => { clearTimeout(this.counting); this.setState({ starting: false, over: false }, () => this.start()); };
+    this.go = () => { SoundKit.music(null); this.setState({ starting: true, big: '3', over: false }, () => this.count(3)); };
+    this.again = () => { SoundKit.music('menu'); clearTimeout(this.counting); this.setState({ starting: false, over: false }, () => this.start()); };
   }
   address() { return 'inkling.example/k7tq'; }
   fixed() { const n = parseInt(this.props.guests, 10); return Number.isNaN(n) ? null : n; }
   count(n) {
     if (this.gone || !this.state.starting) return;
+    SoundKit.play(n ? 'count-' + n : 'go');
     if (!n) { this.stop(); this.setState((s) => ({ over: true, playing: s.here })); return; }
     this.setState({ big: String(n) }, () => { if (this.bigEl && !this.calm()) gsap.fromTo(this.bigEl, { scale: 1.5, opacity: 0 }, { scale: 1, opacity: 1, duration: 0.45, ease: 'back.out(1.8)', overwrite: true }); });
     this.counting = setTimeout(() => this.count(n - 1), 900);
   }
   calm() { return !gsap || matchMedia('(prefers-reduced-motion: reduce)').matches; }
   async componentDidMount() {
+    SoundKit.music('menu'); SoundKit.prepare('game');
     if (this.fixed() === null) ARRIVALS.forEach((t, i) => this.timers.push(setTimeout(() => this.setState((s) => ({ here: this.fixed() ?? Math.max(s.here, i + 1) })), t)));
     this.timers.push(setTimeout(() => this.setState({ minute: true }), MINUTE));
     this.start();
@@ -94,7 +98,10 @@ export default class Lobby extends React.Component {
         <main className="lobby" ref={v.stageRef} style={{ position: 'relative', isolation: 'isolate', minHeight: '100vh', overflow: 'hidden', display: 'flex', flexDirection: 'column', background: '#ffffff', color: '#151515', fontFamily: 'Manrope, \'Helvetica Neue\', sans-serif', userSelect: 'none', WebkitUserSelect: 'none' }}>
           <header style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '16px', minHeight: '60px', boxSizing: 'border-box', padding: '8px 40px 8px 20px', borderBottom: '1px solid #e6e6e6' }}>
             <p style={{ margin: 0, display: 'flex', alignItems: 'center', gap: '6px', fontSize: '17px', fontWeight: 700 }}><Brand /><span style={{ color: '#6b6b6b', fontWeight: 500 }}>Lobby</span></p>
-            <p className="lobby-set" style={{ margin: 0, fontSize: '15px', fontWeight: 500, color: '#636363' }}>{v.settings}</p>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
+              <p className="lobby-set" style={{ margin: 0, fontSize: '15px', fontWeight: 500, color: '#636363' }}>{v.settings}</p>
+              <div style={{ display: 'flex', gap: '8px' }}><SoundButton music /><SoundButton /></div>
+            </div>
           </header>
           <div className="lobby-grid" style={{ flex: 1, boxSizing: 'border-box', display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) auto minmax(0, 1fr)', gridTemplateRows: '1fr auto', gap: '24px 32px', padding: '36px 40px' }}>
             <section style={{ position: 'relative', zIndex: 2, gridColumn: 1, gridRow: 1, maxWidth: '320px', display: 'flex', flexDirection: 'column', gap: '20px' }}>

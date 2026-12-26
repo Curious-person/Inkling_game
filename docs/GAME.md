@@ -41,7 +41,7 @@ Time is 3, 5 or 10 minutes.
 |---|---|---|
 | Create a room, settings | Works, not saved | Done |
 | Friends joining, cursors | Simulated | Joining done; cursors are not stored |
-| Your own highlights | Drawn, do not score | Scoring done |
+| Your own finds | Score on this device, first finder wins | Scoring done |
 | Timer, end of game | Works on this device | Done |
 | Results | Works, from simulated finds | Done |
 | Sharing the link | Placeholder address | Room codes done |

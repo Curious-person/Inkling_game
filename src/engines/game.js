@@ -1,9 +1,10 @@
 /* Game screen: letter grid, found-word highlights and live cursors. Needs GSAP.
-   GameKit.mount({ stage, grid, ink, me, board, color }) -> { join, leave, mark, find, destroy } */
+   GameKit.mount({ stage, grid, ink, me, board, color, claim }) -> { join, leave, mark, find, destroy }
+   claim(stroke) says if your stroke is a word; find()'s done() says if the guest was first. Ink that did not count fades. */
 import { gsap } from 'gsap';
 import { board } from '../lib/board.js';
 
-function mount({ stage, grid, ink, me, board: b, color }) {
+function mount({ stage, grid, ink, me, board: b, color, claim }) {
   const ctx = ink.getContext('2d'), calm = matchMedia('(prefers-reduced-motion: reduce)'), small = matchMedia('(max-width: 640px)');
   const guests = new Map(), rigs = new Set();
   let marks = [], box = { x: 0, y: 0, s: 1 }, cell = 1, W = 0, H = 0, live = null, mouse = null, dirty = true, dead = false;
@@ -77,11 +78,11 @@ function mount({ stage, grid, ink, me, board: b, color }) {
   function find(id, word, done) {
     const g = guests.get(id), n = word.text.length - 1; if (!g || dead) return;
     g.move?.kill(); g.wait?.kill();
-    if (calm.matches) { lay(word, g.color, .9, 1); done(); return; }
+    if (calm.matches) { const m = lay(word, g.color, .9, 1); if (!done()) drop(m, 0); return; }
     go(g, { r: word.r, c: word.c }, 1.1, 'power2.inOut', () => {
       // A light trail while they drag, solid once the word is theirs
       const m = g.trail = lay(word, g.color, .45, 0); gsap.to(m, { u: 1, duration: .35 + n * .13, ease: 'sine.inOut', onUpdate: touch });
-      go(g, { r: word.r + word.dr * n, c: word.c + word.dc * n }, .35 + n * .13, 'sine.inOut', () => { g.trail = null; gsap.to(m, { alpha: .92, duration: .25, onUpdate: touch }); done(); g.wait = gsap.delayedCall(1.1, wander, [g]); });
+      go(g, { r: word.r + word.dr * n, c: word.c + word.dc * n }, .35 + n * .13, 'sine.inOut', () => { g.trail = null; if (done()) gsap.to(m, { alpha: .92, duration: .25, onUpdate: touch }); else drop(m, 0); g.wait = gsap.delayedCall(1.1, wander, [g]); });
     });
   }
   function join(id, { cursor, color: c }) {
@@ -96,7 +97,7 @@ function mount({ stage, grid, ink, me, board: b, color }) {
     g.gone = true; g.move?.kill(); g.wait?.kill(); if (g.trail) { gsap.killTweensOf(g.trail); drop(g.trail, 0); } g.rig.swing.tween.kill(); rigs.delete(g.rig); gsap.killTweensOf(g.rig.el); guests.delete(id);
   }
 
-  /* Your pointer: dragging lays a highlight that snaps to a row, column or diagonal, then lets go. No scoring yet */
+  /* Your pointer: dragging lays a highlight that snaps to a row, column or diagonal, then lets go. A hidden word keeps its ink */
   const mine = rig(me), at = e => { const s = stage.getBoundingClientRect(), k = zoom(); return { x: (e.clientX - s.left) / k, y: (e.clientY - s.top) / k }; };
   const over = p => p.x > box.x && p.y > box.y && p.x < box.x + box.s && p.y < box.y + box.s, show = on => gsap.to(me, { opacity: on ? 1 : 0, duration: .15, overwrite: 'auto' });
   const spot = p => ({ r: Math.min(b.size - 1, Math.max(0, Math.floor((p.y - box.y) / cell))), c: Math.min(b.size - 1, Math.max(0, Math.floor((p.x - box.x) / cell))) });
@@ -114,7 +115,7 @@ function mount({ stage, grid, ink, me, board: b, color }) {
       mouse = p;
     } else if (e.pointerType === 'mouse') { mouse = over(p) ? p : null; show(!!mouse); }
   };
-  const up = e => { if (live && live.id === e.pointerId) { drop(live.m, .6); live = null; if (e.pointerType !== 'mouse') { mouse = null; show(false); } } };
+  const up = e => { if (live && live.id === e.pointerId) { if (e.type === 'pointerup' && live.m.len && claim(live.m)) gsap.to(live.m, { alpha: .92, duration: .25, onUpdate: touch }); else drop(live.m, .6); live = null; if (e.pointerType !== 'mouse') { mouse = null; show(false); } } };
   const out = () => { if (!live) { mouse = null; show(false); } };
   const evs = { pointerdown: down, pointermove: move, pointerup: up, pointercancel: up, pointerleave: out };
   Object.entries(evs).forEach(([k, f]) => stage.addEventListener(k, f));

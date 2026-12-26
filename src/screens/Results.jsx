@@ -3,7 +3,9 @@ import { gsap } from 'gsap';
 import { AVATARS } from '../lib/avatars.js';
 import { CREW } from '../lib/crew.js';
 import { ResultsKit } from '../engines/results.js';
+import { SoundKit } from '../engines/sound.js';
 import Brand from '../lib/Brand.jsx';
+import SoundButton from '../lib/SoundButton.jsx';
 import './Results.css';
 
 const HOLD = 5; // seconds on the champion before the leaderboard
@@ -30,11 +32,17 @@ export default class Results extends React.Component {
   componentDidUpdate(prev) {
     if (prev && this.ready && ['winner', 'show', 'guests'].some((k) => prev[k] !== this.props[k])) { this.halt(); this.setState({ step: this.opening() }, () => this.play()); }
   }
-  halt() { clearTimeout(this.timer); if (this.ctx) this.ctx.revert(); this.ctx = null; if (this.party) this.party(); this.party = null; this.moving = false; }
+  halt() { clearTimeout(this.timer); clearTimeout(this.burst); ['confetti', 'win', 'loss'].forEach(SoundKit.stop); if (this.ctx) this.ctx.revert(); this.ctx = null; if (this.party) this.party(); this.party = null; this.moving = false; }
   play() {
     if (this.gone) return;
+    // The cheer or the sad horn comes first, then the music drifts back in
+    SoundKit.music('menu', this.state.step === 'board' ? 0 : 3.6);
     if (this.state.step === 'board') { this.enterBoard(null); return; }
     const g = gsap, stay = this.coop() || this.props.show === 'champion only';
+    const won = this.tally().won, sounds = won ? ['win'] : ['loss'];
+    if (won && !this.calm()) sounds.push('confetti');
+    // The same beat as the confetti, just as the badge lands
+    this.burst = setTimeout(() => { if (this.gone) return; sounds.forEach(SoundKit.play); if (won && !this.calm()) this.throw(); }, 550);
     if (!stay) this.timer = setTimeout(() => this.advance(), HOLD * 1000);
     if (!g || !this.champEl) return;
     this.ctx = g.context(() => {
@@ -49,7 +57,11 @@ export default class Results extends React.Component {
       .from(q('[data-chip]'), { clipPath: 'inset(-10% 100% -10% -4%)', duration: 0.4, ease: 'power2.inOut', stagger: 0.09 }, 1);
       g.to(q('[data-badge]'), { y: -6, duration: 2, ease: 'sine.inOut', yoyo: true, repeat: -1, delay: 1 });
     }, this.champEl);
-    if (!this.calm() && this.tally().won) this.burst = setTimeout(() => { if (this.gone || !this.champEl) return; const s = this.stageEl.getBoundingClientRect(), b = this.champEl.querySelector('[data-badge]').getBoundingClientRect(), k = s.width / this.stageEl.offsetWidth || 1; this.party = ResultsKit.confetti(this.inkEl, { x: (b.left + b.width / 2 - s.left) / k, y: (b.top + b.height / 2 - s.top) / k }, [this.props.red ?? '#d92818', ...CREW.map((c) => c.color)]); }, 550);
+  }
+  throw() {
+    if (!this.champEl) return;
+    const s = this.stageEl.getBoundingClientRect(), b = this.champEl.querySelector('[data-badge]').getBoundingClientRect(), k = s.width / this.stageEl.offsetWidth || 1;
+    this.party = ResultsKit.confetti(this.inkEl, { x: (b.left + b.width / 2 - s.left) / k, y: (b.top + b.height / 2 - s.top) / k }, [this.props.red ?? '#d92818', ...CREW.map((c) => c.color)]);
   }
   // The winner's picture travels from the badge to first place, so both screens read as one move
   advance() {
@@ -121,7 +133,10 @@ export default class Results extends React.Component {
       <main className="rs" ref={v.stageRef} style={{ position: 'relative', isolation: 'isolate', minHeight: '100vh', overflow: 'hidden', display: 'flex', flexDirection: 'column', background: '#ffffff', color: '#151515', fontFamily: 'Manrope, \'Helvetica Neue\', sans-serif' }}>
         <header style={{ position: 'relative', zIndex: 2, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '16px', minHeight: '60px', boxSizing: 'border-box', padding: '8px 20px' }}>
           <p style={{ margin: 0, display: 'flex', alignItems: 'center', gap: '6px', fontSize: '17px', fontWeight: 700 }}><Brand /><span style={{ color: v.soft, fontWeight: 500 }}>Results</span></p>
-          <p className="rs-set" style={{ margin: 0, fontSize: '15px', fontWeight: 500, color: v.soft }}>{v.about}</p>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+            <p className="rs-set" style={{ margin: 0, fontSize: '15px', fontWeight: 500, color: v.soft }}>{v.about}</p>
+            <div style={{ display: 'flex', gap: '8px' }}><SoundButton music /><SoundButton /></div>
+          </div>
         </header>
         {v.first ? (
           <section ref={v.champRef} aria-label="Champion" style={{ flex: 1, boxSizing: 'border-box', padding: '0 20px 28px', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', textAlign: 'center' }}>

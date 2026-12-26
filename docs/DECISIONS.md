@@ -6,7 +6,7 @@ What was decided while designing Inkling, and why, so nobody has to explain it t
 
 **Name.** Inkling: ink, and a small idea.
 
-**Home.** Three directions were drawn. The freehand one won: the name in thin letters across the page, with a 3D red highlighter to pick up and drag. "How to play" opens on hover. "Join a game" gets a curved marker stroke that reverses when you leave.
+**Home.** Three directions were drawn. The freehand one won: the name in thin letters across the page, with a 3D red highlighter to pick up and drag. "How to play" opens on hover. "Join a game" gets a slanted red highlight that sweeps in behind the words and back out when you leave. It replaced a curved marker stroke.
 
 **Setup.** A step list on the left, one question at a time on the right, a banner on top.
 
@@ -22,12 +22,16 @@ What was decided while designing Inkling, and why, so nobody has to explain it t
 
 **Loading screen.** The octopus swims up from the bottom to the middle of a white page, looks left, then right. Home is built behind it, so its lettering and 3D pen are there when it fades. Every other screen starts only after it, so no game clock runs unseen. If loading fails, it says so and offers to try again.
 
+**Sound.** 3, 2, 1 and go; a found word; confetti; a cheering crowd when you win; a sad horn when you lose. A friend's find is a much quieter version of yours. Lobby, Game and Results have a button that turns effects off, and it is remembered.
+
+**Music.** Two loops of one tune: a light one for Home, Setup, Lobby and Results, and a faster, slightly competitive one for the game. It has its own button on every screen, so people can keep the effects and lose the music.
+
 ## Still open
 
 See "Still undecided" in [GAME.md](GAME.md).
 
 ## Suggested order from here
 
-1. The live server described in `CLAUDE.md`, so friends are real and your own finds score.
+1. The live server described in `CLAUDE.md`, so friends are real and the server decides who found a word first.
 2. The guest's join page.
 3. The How to play demos, and more words per theme.

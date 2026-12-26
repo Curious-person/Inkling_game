@@ -5,7 +5,9 @@ import { SetupMedia } from '../engines/setup-media.js';
 import Lobby from './Lobby.jsx';
 import penLeft from '../assets/pen-left.png';
 import penRight from '../assets/pen-right.png';
+import { SoundKit } from '../engines/sound.js';
 import Brand from '../lib/Brand.jsx';
+import SoundButton from '../lib/SoundButton.jsx';
 import './Setup.css';
 
 const FACES = [['cap', 'Green cap'], ['curls', 'Curly hair'], ['bun', 'Hair in a bun'], ['specs', 'Glasses and beard'], ['phones', 'Headphones'], ['scarf', 'Teal headscarf'], ['beanie', 'Yellow beanie'], ['waves', 'Long red hair']];
@@ -53,6 +55,7 @@ export default class Setup extends React.Component {
   move(step) { this.focusHead = true; this.setState((s) => ({ step, reached: Math.max(s.reached, step), made: false, nameBad: false })); }
   chosen(i) { const st = STEPS[i]; return st.options && st.options.find((o) => o.id === this.state.pick[st.key]); }
   async componentDidMount() {
+    SoundKit.music('menu');
     if (this.gone || !SetupMedia) return;
     this.ready = true;
     this.paint();
@@ -113,9 +116,12 @@ export default class Setup extends React.Component {
           <header style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '16px', padding: '8px 20px', borderBottom: '1px solid #e6e6e6' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
               <a href="#/" aria-label="Back to the home page" style={{ boxSizing: 'border-box', display: 'flex', alignItems: 'center', justifyContent: 'center', width: '44px', height: '44px', border: '1px solid #dcdcdc', borderRadius: '10px' }}><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M11 3.5 L5.5 9 L11 14.5" fill="none" stroke="#151515" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /></svg></a>
-              <p style={{ margin: 0, display: 'flex', alignItems: 'center', gap: '6px', fontSize: '17px', fontWeight: 700 }}><Brand /><span style={{ color: '#6b6b6b', fontWeight: 500 }}>New game</span></p>
+              <p style={{ margin: 0, display: 'flex', alignItems: 'center', gap: '6px', fontSize: '17px', fontWeight: 700 }}><Brand /><span className="su-new" style={{ color: '#6b6b6b', fontWeight: 500 }}>New game</span></p>
             </div>
-            <p aria-live="polite" style={{ margin: 0, fontSize: '15px', fontWeight: 600 }}>{v.progress}</p>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
+              <p aria-live="polite" style={{ margin: 0, fontSize: '15px', fontWeight: 600, whiteSpace: 'nowrap' }}>{v.progress}</p>
+              <SoundButton music />
+            </div>
           </header>
           <div style={{ flex: 1, display: 'flex', flexWrap: 'wrap', alignItems: 'stretch' }}>
             <nav className="side" aria-label="Setup progress" style={{ flex: '1 1 280px', boxSizing: 'border-box', padding: '14px 12px', borderRight: '1px solid #e6e6e6' }}>

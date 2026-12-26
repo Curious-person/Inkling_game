@@ -4,7 +4,9 @@ import { AVATARS } from '../lib/avatars.js';
 import { CREW } from '../lib/crew.js';
 import { GameKit } from '../engines/game.js';
 import Results from './Results.jsx';
+import { SoundKit } from '../engines/sound.js';
 import Brand from '../lib/Brand.jsx';
+import SoundButton from '../lib/SoundButton.jsx';
 import './Game.css';
 
 // Sample progress, so the layout can be judged part-way through a game: who found each word so far, then who finds the next ones
@@ -37,13 +39,14 @@ export default class Game extends React.Component {
     if (prev && this.kit && ['guests', 'settings', 'timeLeft'].some((k) => prev[k] !== this.props[k])) { this.close(); this.setState(this.fresh(), () => this.open()); return; }
     this.slide();
     // The game ends when time runs out or every word is found; a short pause lets the last moment land
-    if (this.kit && !this.ending && (!this.state.left || this.board.words.every((w) => this.state.found[w.text]))) this.ending = setTimeout(() => { this.close(); if (!this.gone) this.setState({ over: true }); }, 1800);
+    if (this.kit && !this.ending && (!this.state.left || this.board.words.every((w) => this.state.found[w.text]))) { SoundKit.music(null); this.ending = setTimeout(() => { this.close(); if (!this.gone) this.setState({ over: true }); }, 1800); }
   }
   close() { clearTimeout(this.ending); this.ending = null; clearInterval(this.ticking); clearTimeout(this.next); if (this.floating) this.floating.kill(); if (this.kit) this.kit.destroy(); this.kit = null; }
   open() {
     if (this.gone || !this.stageEl) return;
+    SoundKit.music('game');
     const b = this.board, red = () => this.props.red ?? '#d92818';
-    this.kit = GameKit.mount({ stage: this.stageEl, grid: this.gridEl, ink: this.inkEl, me: this.meEl, board: b, color: red });
+    this.kit = GameKit.mount({ stage: this.stageEl, grid: this.gridEl, ink: this.inkEl, me: this.meEl, board: b, color: red, claim: (stroke) => this.claim(stroke) });
     b.words.filter((w) => this.state.found[w.text]).forEach((w, i) => { const id = this.state.found[w.text]; this.kit.mark(w, id === 'me' ? red() : CREW.find((g) => g.id === id).color, 0.5 + i * 0.12); });
     this.crew().forEach((g) => this.kit.join(g.id, { cursor: this.stageEl.querySelector('[data-cursor="' + g.id + '"]'), color: g.color }));
     if (!this.calm()) {
@@ -53,6 +56,19 @@ export default class Game extends React.Component {
     this.ticking = setInterval(() => this.setState((s) => ({ left: Math.max(0, s.left - 1) })), 1000);
     this.turn = 0; this.queue(4500);
   }
+  // Whoever finishes a word first gets it. A stand-in for claim_word() until the live server decides
+  take(word, id) {
+    if (this.state.found[word.text] || !this.state.left) return false;
+    this.before(); this.setState((s) => ({ found: { ...s.found, [word.text]: id } }));
+    SoundKit.play(id === 'me' ? 'found' : 'friend');
+    return true;
+  }
+  // Your stroke counts when it covers a hidden word exactly, from either end
+  claim({ r, c, dr, dc, len }) {
+    const covers = (w, r, c, dr, dc) => w.r === r && w.c === c && w.dr === dr && w.dc === dc && w.text.length - 1 === len;
+    const word = this.board.words.find((w) => covers(w, r, c, dr, dc) || covers(w, r + dr * len, c + dc * len, -dr, -dc));
+    return !!word && this.take(word, 'me');
+  }
   // Every few seconds a guest finds a word, so the grid, lists and standings can be seen changing.
   // By itself this page keeps two words hidden, so it stays open to look at; played from the lobby it runs to the end
   queue(wait) {
@@ -60,7 +76,7 @@ export default class Game extends React.Component {
       const crew = this.crew(), open = this.board.words.filter((w) => !this.state.found[w.text]);
       if (!this.kit || !crew.length || open.length < (this.props.onLeave ? 1 : 3) || !this.state.left) return;
       const who = crew[NEXT[this.turn++ % NEXT.length] % crew.length], word = open[0];
-      this.kit.find(who.id, word, () => { this.before(); this.setState((s) => ({ found: { ...s.found, [word.text]: who.id } })); });
+      this.kit.find(who.id, word, () => this.take(word, who.id));
       this.queue(7000);
     }, wait);
   }
@@ -109,8 +125,9 @@ export default class Game extends React.Component {
         <main className="gm" ref={v.stageRef} style={{ position: 'relative', isolation: 'isolate', minHeight: '100vh', display: 'flex', flexDirection: 'column', background: '#ffffff', color: '#151515', fontFamily: 'Manrope, \'Helvetica Neue\', sans-serif', userSelect: 'none', WebkitUserSelect: 'none' }}>
           <header style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '16px', minHeight: '60px', boxSizing: 'border-box', padding: '8px 20px', borderBottom: '1px solid #e6e6e6' }}>
             <p style={{ margin: 0, display: 'flex', alignItems: 'center', gap: '6px', fontSize: '17px', fontWeight: 700 }}><Brand /><span style={{ color: '#6b6b6b', fontWeight: 500 }}>{v.mode}</span></p>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '20px' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
               <p className="gm-set" style={{ margin: 0, fontSize: '15px', fontWeight: 500, color: '#636363' }}>{v.about}</p>
+              <div style={{ display: 'flex', gap: '8px' }}><SoundButton music /><SoundButton /></div>
               {v.inFlow ? (
                 <button type="button" onClick={v.quit} style={{ minHeight: '44px', padding: '0 18px', border: '1px solid #cfcfcf', borderRadius: '22px', background: '#ffffff', color: '#151515', fontFamily: 'inherit', fontSize: '15px', fontWeight: 600 }}>Leave</button>
               ) : null}

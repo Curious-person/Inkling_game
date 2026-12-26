@@ -36,6 +36,8 @@ There is no linter or type checker.
 - `src/data/words.json` is the word pool for the screens. `003_starter_data.sql` has the same words, and a test fails if they differ.
 - `src/lib/Brand.jsx` is the logo in every header. It shows `public/favicon.svg`, which is also the tab icon.
 - `public/loading.js` is the loading screen. It runs before the bundle, so it has no imports. Home is built behind it and calls `onReady` once its pen is drawn; every other screen starts after it, and `Ready` in `App.jsx` tells it to leave. If a screen cannot load or crashes, `fail()` shows a message with a Try again button. It repeats the shapes in `public/favicon.svg`; a test fails if they differ.
+- `src/engines/sound.js` plays the sound effects and music. Each screen asks for its track when it mounts; asking for the one already on changes nothing. Browsers block sound until the first click or key press, so opening `#/results` directly is silent.
+- `Game.take()` gives a word to whoever finished it first, on this device only. The server's `claim_word()` replaces it.
 - `src/lib/crew.js` is the simulated guests. It goes away once players are real.
 - `scripts/db.js` gives one interface over PGlite (default) and a Postgres server (`DATABASE_URL`).
 

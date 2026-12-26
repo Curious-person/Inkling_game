@@ -44,7 +44,7 @@ Text on red is white. Text on every other player color is off-black. Never use a
 
 Made with GSAP. Things move like a hand with a marker: quick to start, soft to land.
 
-- Marker strokes draw from one end to the other. A hover plays the stroke, and leaving plays it backwards from wherever it got to.
+- Marker strokes draw from one end to the other. The "Join a game" highlight does this in CSS in 0.2 seconds, and leaving sweeps it back from wherever it got to.
 - Things arriving use `power2.out` or `power3.out`, 0.4 to 0.7 seconds.
 - Buttons and badges that appear get a small spring, `back.out`.
 - When scores change, rows slide to their new places so the eye can follow.
@@ -60,9 +60,38 @@ White page, octopus in the middle, nothing else. It swims up from below the page
 - With reduced motion on, the logo is simply there until the screen is ready.
 - It lives in `public/loading.js` and not in GSAP, because it has to start before the app has downloaded. The timings are at the top of the file.
 
+## Sound
+
+Marker, paper, bubbles and wooden keys, plus a small cartoon crowd. Effects are short and soft; the only tune is the background music.
+
+| Sound | When |
+|---|---|
+| `count-3`, `count-2`, `count-1`, `go` | The countdown in the lobby, each a step higher |
+| `found` | You found a word: a marker swipe, then four rising notes |
+| `friend` | A friend found one: one quiet bubble |
+| `confetti` | With the confetti: one pop, then two from the corners, and falling paper |
+| `win` | You won, shared first place, or your team cleared the grid: "yay" and applause |
+| `loss` | Someone else won, or time ran out in co-op: three sinking horn notes and bubbles |
+
+**Music.** One tune, twice. `menu` is in C major at 104 beats a minute, a little swung, on wooden keys and plucked strings. `game` plays the same notes at 132 over the matching minor chords, with a running bass and a tick-tock.
+
+| Moment | Music |
+|---|---|
+| Home, Setup, Lobby | `menu`, without a break between them |
+| 3, 2, 1 | Fades out, so the countdown stands alone |
+| Game | `game`, from "go" until time is up or the last word |
+| Results | Silence for the cheer or horn, then `menu` again |
+
+- Music plays well below the effects, stops while the tab is hidden, and cannot start before the first click on the page.
+- `design/sounds/make-music.py` writes both loops. If a loop's length changes, copy the length it prints into `LOOP` in `src/engines/sound.js`.
+- Color and sound are both extras. Everything a sound says is also written on screen.
+- With reduced motion on there is no confetti, so no confetti sound. The rest stay.
+- `src/engines/sound.js` plays them and sets how loud each is. `design/sounds/make-sounds.py` makes them. To swap one, replace its file in `src/assets/sounds/`.
+- Everything was made for Inkling except the clapping: "Applause in a large hall or church" from [OpenGameArt](https://opengameart.org/content/applause-in-a-large-hall-or-church), taken from the npm package `game-sound-effects` 0.2.6, which lists it as CC0.
+
 ## Screens
 
-**Home.** The name fills the page, with a 3D highlighter lying across it that you can pick up and drag to mark the letters. "How to play" opens on hover or tap. "Join a game" gets a curved marker stroke.
+**Home.** The name fills the page, with a 3D highlighter lying across it that you can pick up and drag to mark the letters. "How to play" opens on hover or tap. "Join a game" gets a slanted red highlight that sweeps in behind the words, which turn white, on hover or keyboard focus.
 
 **Setup.** Steps on the left, one question at a time on the right, and a banner above that shows the choice so far: the theme's words get picked out in marker.
 
