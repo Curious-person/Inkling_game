@@ -21,6 +21,7 @@ There is no linter or type checker.
 
 ## Read first
 
+- `docs/DECISIONS.md`: what was decided and why. Do not reopen a settled decision unless asked, and add new ones there.
 - `docs/GAME.md`: rules, flow, undecided questions. Do not settle an undecided question without asking.
 - `docs/DESIGN.md`: before changing anything visible.
 - `docs/DATABASE.md`: before touching SQL.
@@ -33,6 +34,7 @@ There is no linter or type checker.
 - `src/engines/` holds the canvas, cursor and three.js work, with no React inside. A screen mounts an engine on real elements in `componentDidMount` and must destroy it on unmount.
 - `src/lib/board.js` builds the letter grid: `buildBoard(words, size, seed)` always gives the same result for the same input.
 - `src/data/words.json` is the word pool for the screens. `003_starter_data.sql` has the same words, and a test fails if they differ.
+- `src/lib/Brand.jsx` is the logo in every header. It shows `public/favicon.svg`, which is also the tab icon.
 - `src/lib/crew.js` is the simulated guests. It goes away once players are real.
 - `scripts/db.js` gives one interface over PGlite (default) and a Postgres server (`DATABASE_URL`).
 

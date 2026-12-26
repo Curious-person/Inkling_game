@@ -2,6 +2,14 @@
 
 One idea runs through everything: **a red highlighter on white paper.** The page stays plain and almost empty, and the marker brings the color. If a new screen needs decoration, it should be something a marker could have drawn.
 
+## Logo
+
+A ketchup red octopus with curious eyes. It squirts ink, it is looking for something, and its eight arms match the eight players in a full room (four are drawn, to stay clear when small).
+
+- The one drawing is `public/favicon.svg`. `src/lib/Brand.jsx` shows it, with the name beside it everywhere except Home, where the name already fills the page.
+- Keep the white and off-black in the eyes. For one color, use solid black or white with the eyes cut out.
+- Give it clear space of a quarter of its width. Never tilt it, outline it or give it another player's color.
+
 ## Color
 
 | Name | Value | Used for |

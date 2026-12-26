@@ -3,6 +3,7 @@ import { gsap } from 'gsap';
 import { AVATARS } from '../lib/avatars.js';
 import { CREW } from '../lib/crew.js';
 import { ResultsKit } from '../engines/results.js';
+import Brand from '../lib/Brand.jsx';
 import './Results.css';
 
 const HOLD = 5; // seconds on the champion before the leaderboard
@@ -119,7 +120,7 @@ export default class Results extends React.Component {
       <div className="screen-results">
       <main className="rs" ref={v.stageRef} style={{ position: 'relative', isolation: 'isolate', minHeight: '100vh', overflow: 'hidden', display: 'flex', flexDirection: 'column', background: '#ffffff', color: '#151515', fontFamily: 'Manrope, \'Helvetica Neue\', sans-serif' }}>
         <header style={{ position: 'relative', zIndex: 2, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '16px', minHeight: '60px', boxSizing: 'border-box', padding: '8px 20px' }}>
-          <p style={{ margin: 0, display: 'flex', gap: '6px', fontSize: '17px', fontWeight: 700 }}><span>Inkling</span><span style={{ color: v.soft, fontWeight: 500 }}>Results</span></p>
+          <p style={{ margin: 0, display: 'flex', alignItems: 'center', gap: '6px', fontSize: '17px', fontWeight: 700 }}><Brand /><span style={{ color: v.soft, fontWeight: 500 }}>Results</span></p>
           <p className="rs-set" style={{ margin: 0, fontSize: '15px', fontWeight: 500, color: v.soft }}>{v.about}</p>
         </header>
         {v.first ? (

@@ -1,6 +1,7 @@
 import React from 'react';
 import { gsap } from 'gsap';
 import * as HeroPen from '../engines/hero-pen.js';
+import Brand from '../lib/Brand.jsx';
 import './Home.css';
 
 const MODES = [
@@ -106,6 +107,7 @@ export default class Home extends React.Component {
         <h1 style={{ position: 'absolute', left: 0, right: 0, top: '50%', margin: 0, textAlign: 'center', fontSize: 0, lineHeight: 0 }}><span ref={v.nameRef} style={{ display: 'inline-block', fontFamily: 'Grandstander, \'Comic Neue\', cursive', fontWeight: 100, fontSize: 'var(--fs, 26vw)', lineHeight: 1, letterSpacing: '-0.02em', whiteSpace: 'nowrap', transform: 'translateY(calc(-50% + var(--dy, 0px)))' }}>Inkling</span></h1>
         <canvas ref={v.inkRef} aria-hidden="true" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', pointerEvents: 'none', mixBlendMode: 'multiply' }} />
         <header style={{ position: 'absolute', zIndex: 5, top: 0, left: 0, right: 0, display: 'flex', pointerEvents: 'none', justifyContent: 'space-between', padding: '14px clamp(20px, 2.8vw, 40px)' }}>
+          <div style={{ position: 'absolute', left: '50%', top: '16px', transform: 'translateX(-50%)' }}><Brand size={40} name={false} /></div>
           <div data-ui="true" onPointerEnter={v.enter} onPointerLeave={v.leave} onKeyDown={v.keys} onBlur={v.blur} style={{ position: 'relative', pointerEvents: 'auto' }}>
             <button ref={v.howRef} type="button" onClick={v.toggle} aria-expanded={v.expanded} aria-controls="how-panel" style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', minHeight: '44px', padding: 0, border: 0, background: 'none', color: '#151515', fontFamily: 'inherit', fontSize: '15px', fontWeight: 600, cursor: 'pointer' }}>How to play<svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true" style={{ transform: v.chevron }}><path d="M1.5 3.5 L5 7 L8.5 3.5" fill="none" stroke="#151515" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" /></svg></button>
             {v.open ? (

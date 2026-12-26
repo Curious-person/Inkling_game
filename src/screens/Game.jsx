@@ -4,6 +4,7 @@ import { AVATARS } from '../lib/avatars.js';
 import { CREW } from '../lib/crew.js';
 import { GameKit } from '../engines/game.js';
 import Results from './Results.jsx';
+import Brand from '../lib/Brand.jsx';
 import './Game.css';
 
 // Sample progress, so the layout can be judged part-way through a game: who found each word so far, then who finds the next ones
@@ -107,7 +108,7 @@ export default class Game extends React.Component {
       {v.playing ? (
         <main className="gm" ref={v.stageRef} style={{ position: 'relative', isolation: 'isolate', minHeight: '100vh', display: 'flex', flexDirection: 'column', background: '#ffffff', color: '#151515', fontFamily: 'Manrope, \'Helvetica Neue\', sans-serif', userSelect: 'none', WebkitUserSelect: 'none' }}>
           <header style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '16px', minHeight: '60px', boxSizing: 'border-box', padding: '8px 20px', borderBottom: '1px solid #e6e6e6' }}>
-            <p style={{ margin: 0, display: 'flex', gap: '6px', fontSize: '17px', fontWeight: 700 }}><span>Inkling</span><span style={{ color: '#6b6b6b', fontWeight: 500 }}>{v.mode}</span></p>
+            <p style={{ margin: 0, display: 'flex', alignItems: 'center', gap: '6px', fontSize: '17px', fontWeight: 700 }}><Brand /><span style={{ color: '#6b6b6b', fontWeight: 500 }}>{v.mode}</span></p>
             <div style={{ display: 'flex', alignItems: 'center', gap: '20px' }}>
               <p className="gm-set" style={{ margin: 0, fontSize: '15px', fontWeight: 500, color: '#636363' }}>{v.about}</p>
               {v.inFlow ? (

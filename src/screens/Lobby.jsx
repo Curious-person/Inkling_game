@@ -4,6 +4,7 @@ import { AVATARS } from '../lib/avatars.js';
 import { CREW } from '../lib/crew.js';
 import { LobbyKit } from '../engines/lobby.js';
 import Game from './Game.jsx';
+import Brand from '../lib/Brand.jsx';
 import './Lobby.css';
 
 const ARRIVALS = [3500, 8000, 14000, 21000], MINUTE = 60000;
@@ -92,7 +93,7 @@ export default class Lobby extends React.Component {
       {v.waiting ? (
         <main className="lobby" ref={v.stageRef} style={{ position: 'relative', isolation: 'isolate', minHeight: '100vh', overflow: 'hidden', display: 'flex', flexDirection: 'column', background: '#ffffff', color: '#151515', fontFamily: 'Manrope, \'Helvetica Neue\', sans-serif', userSelect: 'none', WebkitUserSelect: 'none' }}>
           <header style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '16px', minHeight: '60px', boxSizing: 'border-box', padding: '8px 40px 8px 20px', borderBottom: '1px solid #e6e6e6' }}>
-            <p style={{ margin: 0, display: 'flex', gap: '6px', fontSize: '17px', fontWeight: 700 }}><span>Inkling</span><span style={{ color: '#6b6b6b', fontWeight: 500 }}>Lobby</span></p>
+            <p style={{ margin: 0, display: 'flex', alignItems: 'center', gap: '6px', fontSize: '17px', fontWeight: 700 }}><Brand /><span style={{ color: '#6b6b6b', fontWeight: 500 }}>Lobby</span></p>
             <p className="lobby-set" style={{ margin: 0, fontSize: '15px', fontWeight: 500, color: '#636363' }}>{v.settings}</p>
           </header>
           <div className="lobby-grid" style={{ flex: 1, boxSizing: 'border-box', display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) auto minmax(0, 1fr)', gridTemplateRows: '1fr auto', gap: '24px 32px', padding: '36px 40px' }}>
