@@ -8,6 +8,8 @@ What was decided while designing Inkling, and why, so nobody has to explain it t
 
 **Home.** Three directions were drawn. The freehand one won: the name in thin letters across the page, with a 3D red highlighter to pick up and drag. "How to play" opens on hover. "Join a game" gets a slanted red highlight that sweeps in behind the words and back out when you leave. It replaced a curved marker stroke.
 
+**Highlighter on a phone.** On Home and in the lobby a finger has to press and hold for a moment before the highlighter moves; a swipe always scrolls the page. On Home the hold has to be on the highlighter itself. The game grid is the exception: there a swipe marks letters at once, and the page scrolls from anywhere outside the grid. A mouse works as before.
+
 **Setup.** A step list on the left, one question at a time on the right, a banner on top.
 
 **Lobby.** A red radar with the host's picture in the middle. Friends appear only as live cursors with their picture and name, never as fixed profiles. A picture is not locked to one side of its cursor. Marker ink fades after 5 seconds. Cancel appears after 1 minute, Continue once one friend has joined.

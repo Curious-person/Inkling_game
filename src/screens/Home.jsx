@@ -93,7 +93,7 @@ export default class Home extends React.Component {
     const v = this.renderVals();
     return (
       <div className="screen-home">
-      <main ref={v.stageRef} style={{ position: 'relative', width: '100%', height: '100vh', minHeight: '560px', overflow: 'hidden', background: '#ffffff', color: '#151515', fontFamily: 'Manrope, \'Helvetica Neue\', sans-serif', touchAction: 'none', userSelect: 'none', WebkitUserSelect: 'none' }}>
+      <main className="home" ref={v.stageRef} style={{ position: 'relative', width: '100%', minHeight: '560px', overflow: 'hidden', background: '#ffffff', color: '#151515', fontFamily: 'Manrope, \'Helvetica Neue\', sans-serif', WebkitTouchCallout: 'none', userSelect: 'none', WebkitUserSelect: 'none' }}>
         <h1 style={{ position: 'absolute', left: 0, right: 0, top: '50%', margin: 0, textAlign: 'center', fontSize: 0, lineHeight: 0 }}><span ref={v.nameRef} style={{ display: 'inline-block', fontFamily: 'Grandstander, \'Comic Neue\', cursive', fontWeight: 100, fontSize: 'var(--fs, 26vw)', lineHeight: 1, letterSpacing: '-0.02em', whiteSpace: 'nowrap', transform: 'translateY(calc(-50% + var(--dy, 0px)))' }}>Inkling</span></h1>
         <canvas ref={v.inkRef} aria-hidden="true" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', pointerEvents: 'none', mixBlendMode: 'multiply' }} />
         <header style={{ position: 'absolute', zIndex: 5, top: 0, left: 0, right: 0, display: 'flex', pointerEvents: 'none', justifyContent: 'space-between', padding: '14px clamp(20px, 2.8vw, 40px)' }}>

@@ -4,6 +4,7 @@
    cursor is live.cursor('lobby') and is told what you do; hear(message) is told what somebody else does. */
 import { gsap } from 'gsap';
 import { follow } from './follow.js';
+import { onHold } from './hold.js';
 
 const HOLD = 5, FADE = 1, NIB = 26;
 function mount({ stage, radar, sweep, ink, me, color, cursor: tell }) {
@@ -121,7 +122,7 @@ function mount({ stage, radar, sweep, ink, me, color, cursor: tell }) {
     g.rig.swing.tween.kill(); rigs.delete(g.rig); if (g.stroke) lift(g.stroke); gsap.killTweensOf(g.rig.el); guests.delete(id);
   }
 
-  /* Your own pointer: press and drag anywhere that is not a control */
+  /* Your own pointer: press and drag anywhere that is not a control. A finger holds for a moment first, so a swipe scrolls */
   const at = e => { const s = stage.getBoundingClientRect(), k = zoom(); return { x: (e.clientX - s.left) / k, y: (e.clientY - s.top) / k }; };
   const control = e => e.target.closest?.('a,button,input,[data-ui]');
   const mine = rig(me);
@@ -129,16 +130,21 @@ function mount({ stage, radar, sweep, ink, me, color, cursor: tell }) {
   const say = (p, ink) => { const q = toRadar(p); tell.move(q.x, q.y, ink && { ink }); };
   const down = e => {
     if (e.button || control(e)) return;
+    if (e.pointerType === 'mouse') take(e); else if (!live) hold.press(e);
+  };
+  const take = e => {
     try { stage.setPointerCapture(e.pointerId); } catch {}
     const p = at(e); live = { id: e.pointerId, s: begin(color(), p) }; put(mine, p); show(true); say(p, 'start'); e.preventDefault();
   };
   const move = e => {
+    if (e.pointerType !== 'mouse' && live?.id !== e.pointerId) return;
     const p = at(e); put(mine, p);
     if (live && live.id === e.pointerId) { const more = e.getCoalescedEvents?.() || []; (more.length ? more : [e]).forEach(q => { extend(live.s, at(q)); say(at(q), 'on'); }); }
     else if (e.pointerType === 'mouse') { const on = !control(e); show(on); if (on) say(p); }
   };
   const up = e => { if (live && live.id === e.pointerId) { lift(live.s); live = null; say(at(e), 'end'); if (e.pointerType !== 'mouse') { show(false); tell.off(); } } };
   const out = () => { if (!live) { show(false); tell.off(); } };
+  const hold = onHold(stage, take, up);
   const evs = { pointerdown: down, pointermove: move, pointerup: up, pointercancel: up, pointerleave: out };
   Object.entries(evs).forEach(([k, f]) => stage.addEventListener(k, f));
 
@@ -148,7 +154,7 @@ function mount({ stage, radar, sweep, ink, me, color, cursor: tell }) {
   ro.observe(stage); size(); look(); turn(); gsap.ticker.add(frame);
   return {
     join, center, leave, hear,
-    destroy() { spin?.kill(); [...guests.keys()].forEach(leave); gsap.killTweensOf(strokes); mine.swing.tween.kill(); gsap.ticker.remove(frame); ro.disconnect(); calm.removeEventListener('change', turn); Object.entries(evs).forEach(([k, f]) => stage.removeEventListener(k, f)); },
+    destroy() { hold.stop(); spin?.kill(); [...guests.keys()].forEach(leave); gsap.killTweensOf(strokes); mine.swing.tween.kill(); gsap.ticker.remove(frame); ro.disconnect(); calm.removeEventListener('change', turn); Object.entries(evs).forEach(([k, f]) => stage.removeEventListener(k, f)); },
   };
 }
 export const LobbyKit = { mount };

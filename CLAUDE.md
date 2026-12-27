@@ -83,6 +83,7 @@ There is no linter or type checker.
 - In the lobby, ink must not use the multiply blend: guest colors turn muddy on the red radar.
 - Pictures sit on the side of the cursor facing away from the center. Test with 7 practice friends.
 - The timer must stay on screen in short windows. Check 1280 × 640.
+- `touch-action: none` stops a phone from scrolling. Only the game grid may have it. Home and Lobby use `src/engines/hold.js` instead: hold to draw, swipe to scroll. Home once had it on the whole page, and phones could not scroll.
 - The home page pen needs WebGL. Without it the page still has to work.
 
 ## Checking a change

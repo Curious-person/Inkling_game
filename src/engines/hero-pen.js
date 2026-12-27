@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { PENS } from './pens.js';
+import { onHold } from './hold.js';
 
 const RAD = Math.PI / 180;
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
@@ -238,6 +239,10 @@ export async function mount(o) {
   const WRITE = { ang: o.write?.ang ?? 58, el: o.write?.el ?? 38 };
   function down(e) {
     if (e.button || e.target.closest('a,button,input,label,[data-ui]')) return;
+    // A finger has to press and hold the pen itself; anywhere else, and any swipe, belongs to the page
+    if (e.pointerType === 'mouse') take(e); else if (!drag && (!pen3d || overPen(at(e)) != null)) hold.press(e);
+  }
+  function take(e) {
     const p = at(e), s = pen3d ? overPen(p) : null;
     const g = s == null ? 0 : s * Math.cos(WRITE.el * RAD);
     drag = { id: e.pointerId, p, ox: -g * Math.cos(WRITE.ang * RAD), oy: g * Math.sin(WRITE.ang * RAD), touch: false, held: s != null, moved: false };
@@ -250,7 +255,7 @@ export async function mount(o) {
   function move(e) {
     const p = at(e);
     if (drag) { if (e.pointerId === drag.id) { drag.moved ||= Math.hypot(p.x - drag.p.x, p.y - drag.p.y) > 4; drag.p = p; } }
-    else if (pen3d) {
+    else if (pen3d && e.pointerType === 'mouse') {
       const h = overPen(p) != null && !e.target.closest('a,button,[data-ui]');
       if (h !== hover) { hover = h; stage.style.cursor = h ? 'grab' : 'crosshair'; wake(); }
     }
@@ -334,6 +339,7 @@ export async function mount(o) {
   ro.observe(stage);
   const late = () => { if (!strokes.length || mode !== 'free') refit(); };
   document.fonts.addEventListener('loadingdone', late);
+  const hold = onHold(stage, take, up);
   const evs = [['pointerdown', down], ['pointermove', move], ['pointerup', up], ['pointercancel', up]];
   evs.forEach(([k, f]) => stage.addEventListener(k, f));
   motion.addEventListener('change', wake);
@@ -347,6 +353,6 @@ export async function mount(o) {
       report(); wake();
     },
     refit,
-    destroy() { dead = true; cancelAnimationFrame(raf); clearTimeout(homeTimer); ro.disconnect(); document.fonts.removeEventListener('loadingdone', late); motion.removeEventListener('change', wake); evs.forEach(([k, f]) => stage.removeEventListener(k, f)); pen3d?.dispose(); },
+    destroy() { dead = true; cancelAnimationFrame(raf); clearTimeout(homeTimer); ro.disconnect(); document.fonts.removeEventListener('loadingdone', late); motion.removeEventListener('change', wake); hold.stop(); evs.forEach(([k, f]) => stage.removeEventListener(k, f)); pen3d?.dispose(); },
   };
 }

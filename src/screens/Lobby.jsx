@@ -83,6 +83,7 @@ export default class Lobby extends React.Component {
       redFaint: tint(5), redSoft: tint(28), redDeep: tint(62),
       radarLabel: 'Radar with ' + host.name + ' in the center' + (room.people.length > 1 ? ' and ' + room.people.filter((p) => p !== host).map((p) => p.name).join(', ') + ' around them' : ''),
       host: host.name, hostSrc: AVATARS[host.avatar], hostFade: host.here ? 1 : 0.45, count: room.people.length + ' of 8 players',
+      tip: matchMedia('(hover: none)').matches ? 'Try your highlighter: press, hold, then drag.' : 'Try your highlighter: drag anywhere.',
       players: [...room.people].sort((a, b) => (b.id === host.id) - (a.id === host.id)).map((p) => ({ id: p.id, name: p.name, color: p.color, fade: p.here ? 1 : 0.45, role: [p.id === me.id && 'You', p.id === host.id && 'Host', !p.here && 'Away'].filter(Boolean).join(', ') })),
       pointers: [{ id: 'me', ref: this.meRef, name: me.name, pic: false, color: me.color, text: me.ink, fade: 1 }, ...others.map((p) => ({ id: p.id, ref: null, name: p.name, pic: p.id !== host.id, src: AVATARS[p.avatar], color: p.color, text: p.ink, fade: p.here ? 1 : 0.4 }))],
       canGo: isHost && n > 0, canCancel: minute, buttons: isHost && !s.asking && (n > 0 || minute), asking: isHost && s.asking, others: others.length ? ' and your friends will leave the lobby' : '',
@@ -95,7 +96,7 @@ export default class Lobby extends React.Component {
     const v = this.renderVals();
     return (
       <div className="screen-lobby">
-        <main className="lobby" ref={v.stageRef} style={{ position: 'relative', isolation: 'isolate', minHeight: '100vh', overflow: 'hidden', display: 'flex', flexDirection: 'column', background: '#ffffff', color: '#151515', fontFamily: 'Manrope, \'Helvetica Neue\', sans-serif', userSelect: 'none', WebkitUserSelect: 'none' }}>
+        <main className="lobby" ref={v.stageRef} style={{ position: 'relative', isolation: 'isolate', minHeight: '100vh', overflow: 'hidden', display: 'flex', flexDirection: 'column', background: '#ffffff', color: '#151515', fontFamily: 'Manrope, \'Helvetica Neue\', sans-serif', userSelect: 'none', WebkitUserSelect: 'none', WebkitTouchCallout: 'none' }}>
           <header style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '16px', minHeight: '60px', boxSizing: 'border-box', padding: '8px 40px 8px 20px', borderBottom: '1px solid #e6e6e6' }}>
             <p style={{ margin: 0, display: 'flex', alignItems: 'center', gap: '6px', fontSize: '17px', fontWeight: 700 }}><Brand /><span style={{ color: '#6b6b6b', fontWeight: 500 }}>Lobby</span></p>
             <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
@@ -116,7 +117,7 @@ export default class Lobby extends React.Component {
               </div>
             </section>
             <div className="lobby-dish" style={{ gridColumn: 2, gridRow: '1 / span 2', alignSelf: 'center', width: 'min(88vw, calc(100vh - 140px), 740px)', minWidth: '300px' }}>
-              <div ref={v.radarRef} role="img" aria-label={v.radarLabel} style={{ position: 'relative', width: '100%', aspectRatio: 1, touchAction: 'none' }}>
+              <div ref={v.radarRef} role="img" aria-label={v.radarLabel} style={{ position: 'relative', width: '100%', aspectRatio: 1 }}>
                 <div ref={v.sweepRef} style={{ position: 'absolute', inset: 0, borderRadius: '50%', background: `conic-gradient(from 0deg, ${v.redFaint} 0deg, ${v.redSoft} 200deg, ${v.redDeep} 360deg)` }} />
                 <div style={{ position: 'absolute', inset: '17%', border: '1px solid rgba(255, 255, 255, 0.85)', borderRadius: '50%' }} />
                 <div style={{ position: 'absolute', inset: 0, border: `1px solid ${v.redSoft}`, borderRadius: '50%', boxSizing: 'border-box' }} />
@@ -134,7 +135,7 @@ export default class Lobby extends React.Component {
                 ))}
               </ul>
             </section>
-            <p className="lobby-tip" style={{ position: 'relative', zIndex: 2, gridColumn: 1, gridRow: 2, alignSelf: 'end', margin: 0, maxWidth: '270px', fontSize: '16px', lineHeight: 1.5, fontWeight: 500 }}>Try your highlighter: drag anywhere. Ink fades after 5 seconds.</p>
+            <p className="lobby-tip" style={{ position: 'relative', zIndex: 2, gridColumn: 1, gridRow: 2, alignSelf: 'end', margin: 0, maxWidth: '270px', fontSize: '16px', lineHeight: 1.5, fontWeight: 500 }}>{v.tip} Ink fades after 5 seconds.</p>
             <div className="lobby-go" style={{ position: 'relative', zIndex: 2, gridColumn: 3, gridRow: 2, justifySelf: 'end', alignSelf: 'end', display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: '12px' }}>
               {v.asking ? (
                 <div data-ui="true" role="alertdialog" aria-labelledby="cancel-q" style={{ boxSizing: 'border-box', width: 'min(320px, 100%)', display: 'flex', flexDirection: 'column', gap: '14px', padding: '20px', border: '1px solid #151515', borderRadius: '16px', background: '#ffffff' }}>
