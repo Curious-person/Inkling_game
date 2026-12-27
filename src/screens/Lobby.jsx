@@ -1,92 +1,93 @@
 import React from 'react';
 import { gsap } from 'gsap';
 import { AVATARS } from '../lib/avatars.js';
-import { CREW } from '../lib/crew.js';
+import { COLORS, RED } from '../lib/colors.js';
 import { LobbyKit } from '../engines/lobby.js';
-import Game from './Game.jsx';
 import { SoundKit } from '../engines/sound.js';
+import { roomLink } from '../lib/rooms.js';
+import { settingsText } from '../lib/settings.js';
 import Brand from '../lib/Brand.jsx';
 import SoundButton from '../lib/SoundButton.jsx';
 import './Lobby.css';
 
-const ARRIVALS = [3500, 8000, 14000, 21000], MINUTE = 60000;
+const MINUTE = 60000;
+/* The lobby, and the countdown to a game. room is the server's state; live is the connection.
+   Someone who joins while the others are looking at results waits here too. */
 export default class Lobby extends React.Component {
   constructor(props) {
     super(props);
-    this.state = { here: this.fixed() ?? 0, minute: false, asking: false, copied: '', starting: false, big: '3', over: false };
+    this.state = { minute: this.age() >= MINUTE, asking: false, copied: '', big: 0 };
     for (const k of ['stage', 'radar', 'sweep', 'ink', 'title', 'link', 'go', 'cancel', 'keep', 'big', 'me']) this[k + 'Ref'] = (el) => { this[k + 'El'] = el; };
-    this.timers = [];
     this.ask = () => { this.focusKeep = true; this.setState({ asking: true }); };
     this.keep = () => this.setState({ asking: false });
-    this.quit = () => this.props.onCancel && this.props.onCancel();
     this.copy = async () => {
       let ok = false;
-      try { await navigator.clipboard.writeText('https://' + this.address()); ok = true; } catch { this.linkEl.focus(); this.linkEl.select(); try { ok = document.execCommand('copy'); } catch {} }
+      try { await navigator.clipboard.writeText(this.link()); ok = true; } catch { this.linkEl.focus(); this.linkEl.select(); try { ok = document.execCommand('copy'); } catch {} }
       this.setState({ copied: ok ? 'yes' : 'no' });
-      clearTimeout(this.copying); this.copying = setTimeout(() => this.setState({ copied: '' }), 2600);
+      clearTimeout(this.copying); this.copying = setTimeout(() => this.setState({ copied: '' }), ok ? 2600 : 8000);
     };
-    this.go = () => { SoundKit.music(null); this.setState({ starting: true, big: '3', over: false }, () => this.count(3)); };
-    this.again = () => { SoundKit.music('menu'); clearTimeout(this.counting); this.setState({ starting: false, over: false }, () => this.start()); };
+    this.go = () => this.props.live.start();
   }
-  address() { return 'inkling.example/k7tqmz'; }
-  fixed() { const n = parseInt(this.props.guests, 10); return Number.isNaN(n) ? null : n; }
-  count(n) {
-    if (this.gone || !this.state.starting) return;
-    SoundKit.play(n ? 'count-' + n : 'go');
-    if (!n) { this.stop(); this.setState((s) => ({ over: true, playing: s.here })); return; }
-    this.setState({ big: String(n) }, () => { if (this.bigEl && !this.calm()) gsap.fromTo(this.bigEl, { scale: 1.5, opacity: 0 }, { scale: 1, opacity: 1, duration: 0.45, ease: 'back.out(1.8)', overwrite: true }); });
-    this.counting = setTimeout(() => this.count(n - 1), 900);
+  link() { return roomLink(this.props.room.code); }
+  age() { return this.props.live.now() - this.props.room.madeAt; }
+  startsAt() { const { room } = this.props; return room.status === 'playing' ? room.game.startsAt : null; }
+  /* Everyone but you. The host is in the middle of the radar, so as a cursor they are only a name */
+  others() { const { room } = this.props; return room.people.filter((p) => p.id !== room.you); }
+  /* 3, 2, 1 by the server's clock, so whoever hears late joins in part-way */
+  count() {
+    clearTimeout(this.counting);
+    const at = this.startsAt(); if (this.gone || at === null) { if (this.state.big) { this.setState({ big: 0 }); SoundKit.music('menu'); } return; }
+    const left = at - this.props.live.now(), n = Math.max(1, Math.min(3, Math.ceil(left / 1000)));
+    if (n !== this.state.big) {
+      if (!this.state.big) SoundKit.music(null);
+      SoundKit.play('count-' + n);
+      this.setState({ big: n }, () => { if (this.bigEl && !this.calm()) gsap.fromTo(this.bigEl, { scale: 1.5, opacity: 0 }, { scale: 1, opacity: 1, duration: 0.45, ease: 'back.out(1.8)', overwrite: true }); });
+    }
+    if (left > 0) this.counting = setTimeout(() => this.count(), Math.max(20, Math.min(left - (n - 1) * 1000, 1000) + 10));
   }
   calm() { return !gsap || matchMedia('(prefers-reduced-motion: reduce)').matches; }
-  async componentDidMount() {
+  componentDidMount() {
     SoundKit.music('menu'); SoundKit.prepare('game');
-    if (this.fixed() === null) ARRIVALS.forEach((t, i) => this.timers.push(setTimeout(() => this.setState((s) => ({ here: this.fixed() ?? Math.max(s.here, i + 1) })), t)));
-    this.timers.push(setTimeout(() => this.setState({ minute: true }), MINUTE));
-    this.start();
+    this.minute = setTimeout(() => this.setState({ minute: true }), Math.max(0, MINUTE - this.age()));
+    const { live } = this.props, color = () => live.me?.color ?? RED;
+    this.kit = LobbyKit.mount({ stage: this.stageEl, radar: this.radarEl, sweep: this.sweepEl, ink: this.inkEl, me: this.meEl, color, cursor: live.cursor('lobby') });
+    this.unhear = live.onCursor((m) => this.kit.hear(m));
+    this.sync(); this.count();
   }
-  // The radar runs only while the lobby is on screen, so it stops for the game and starts again after it
-  stop() { if (this.kit) this.kit.destroy(); this.kit = null; this.was = null; }
-  start() {
-    if (this.gone || this.kit || !LobbyKit || !this.stageEl) return;
-    this.kit = LobbyKit.mount({ stage: this.stageEl, radar: this.radarEl, sweep: this.sweepEl, ink: this.inkEl, me: this.meEl, color: () => this.props.red ?? '#d92818' });
-    this.sync();
-  }
-  componentWillUnmount() { this.gone = true; this.timers.forEach(clearTimeout); clearTimeout(this.copying); clearTimeout(this.counting); this.stop(); }
+  componentWillUnmount() { this.gone = true; clearTimeout(this.minute); clearTimeout(this.copying); clearTimeout(this.counting); this.unhear(); this.kit.destroy(); }
   componentDidUpdate(prev) {
-    if (prev && prev.guests !== this.props.guests && this.fixed() !== null && this.fixed() !== this.state.here) { this.setState({ here: this.fixed() }); return; }
     this.sync();
+    if (prev.room.status !== this.props.room.status || prev.room.game?.id !== this.props.room.game?.id) this.count();
     if (this.focusKeep && this.keepEl) { this.focusKeep = false; this.keepEl.focus(); }
   }
   sync() {
-    if (!this.kit) return;
-    const now = CREW.slice(0, this.state.here).map((g) => g.id);
+    const { room } = this.props, others = this.others(), now = others.map((p) => p.id), title = this.titleEl.textContent;
     (this.was || []).filter((id) => !now.includes(id)).forEach((id) => this.kit.leave(id));
-    now.filter((id) => !(this.was || []).includes(id)).forEach((id) => this.kit.join(id, { cursor: this.stageEl.querySelector('[data-cursor="' + id + '"]'), color: CREW.find((g) => g.id === id).color }));
-    if (this.was && this.was.length !== now.length && !this.calm()) gsap.fromTo(this.titleEl, { y: 12, opacity: 0 }, { y: 0, opacity: 1, duration: 0.45, ease: 'power2.out', overwrite: true });
-    this.was = now;
+    others.forEach((p) => { this.kit.join(p.id, { cursor: this.stageEl.querySelector('[data-cursor="' + p.id + '"]'), color: p.color, place: COLORS.indexOf(p.color), center: p.id === room.host }); this.kit.center(p.id, p.id === room.host); });
+    if (this.was && this.said !== title && !this.calm()) gsap.fromTo(this.titleEl, { y: 12, opacity: 0 }, { y: 0, opacity: 1, duration: 0.45, ease: 'power2.out', overwrite: true });
+    this.was = now; this.said = title;
     // Buttons arrive with a small spring the first time each one is shown
     for (const k of ['goEl', 'cancelEl']) { const el = this[k]; if (el && el !== this['seen' + k] && !this.calm()) gsap.fromTo(el, { scale: 0.7, opacity: 0 }, { scale: 1, opacity: 1, duration: 0.5, ease: 'back.out(2)', clearProps: 'transform,opacity' }); this['seen' + k] = el; }
   }
   renderVals() {
-    const s = this.state, face = (a) => AVATARS[a], red = this.props.red ?? '#d92818', host = this.props.host || 'Sam', mine = this.props.avatar || 'cap', src = face(mine);
-    // Nobody shares the host's picture: that guest takes the spare one
-    const here = CREW.slice(0, s.here), n = here.length, minute = s.minute || !!this.props.afterOneMinute;
-    const tint = (a) => 'color-mix(in srgb, ' + red + ' ' + a + '%, #ffffff)';
+    const s = this.state, { room, live } = this.props, host = live.host ?? live.me, me = live.me, others = this.others(), isHost = live.isHost, between = room.status === 'results';
+    const here = others.filter((p) => p.here), n = here.length, minute = isHost && s.minute;
+    const tint = (a) => 'color-mix(in srgb, ' + RED + ' ' + a + '%, #ffffff)';
     const out = {};
     for (const k of ['stage', 'radar', 'sweep', 'ink', 'title', 'link', 'go', 'cancel', 'keep', 'big']) out[k + 'Ref'] = this[k + 'Ref'];
     return { ...out,
-      link: this.address(), copy: this.copy, copyText: s.copied === 'yes' ? 'Copied' : 'Copy',
-      linkNote: s.copied === 'no' ? 'The link is selected. Press Ctrl+C or Cmd+C to copy it.' : 'Up to 7 friends can join. They only need a nickname.',
-      settings: this.props.settings || 'Race, Animals, 12 × 12, 5 minutes',
+      link: this.link(), copy: this.copy, copyText: s.copied === 'yes' ? 'Copied' : 'Copy',
+      linkNote: s.copied === 'no' ? 'The link is selected. Press Ctrl+C or Cmd+C to copy it.' : room.people.length >= 8 ? 'All 8 places are taken.' : 'Or tell friends the code: ' + room.code.toUpperCase(),
+      settings: settingsText(room.settings),
       title: n === 0 ? 'Waiting for friends' : n === 1 ? here[0].name + ' is here' : n + ' friends are here',
       redFaint: tint(5), redSoft: tint(28), redDeep: tint(62),
-      radarLabel: 'Radar with ' + host + ' in the center' + (n ? ' and ' + here.map((g) => g.name).join(', ') + ' around them' : ''),
-      host, hostSrc: src, count: (n + 1) + ' of 8 players',
-      players: [{ name: host, color: red, role: 'Host' }, ...here.map((g) => ({ name: g.name, color: g.color, role: '' }))],
-      pointers: [{ id: 'me', ref: this.meRef, name: host, pic: false, color: red, text: '#ffffff' }, ...here.map((g) => ({ id: g.id, ref: null, name: g.name, pic: true, src: face(g.avatar === mine ? 'cap' : g.avatar), color: g.color, text: '#151515' }))],
-      canGo: n > 0, canCancel: minute, buttons: !s.asking && (n > 0 || minute), asking: s.asking, others: n ? ' and your friends will leave the lobby' : '',
-      inFlow: !!this.props.onCancel, alone: !this.props.onCancel,
-      ask: this.ask, keep: this.keep, quit: this.quit, go: this.go, again: this.again, starting: s.starting, big: s.big, waiting: !s.over, playing: s.over, avatar: mine, guestCount: String(s.playing ?? n) /* fixed once the game starts, so a late arrival does not restart it */
+      radarLabel: 'Radar with ' + host.name + ' in the center' + (room.people.length > 1 ? ' and ' + room.people.filter((p) => p !== host).map((p) => p.name).join(', ') + ' around them' : ''),
+      host: host.name, hostSrc: AVATARS[host.avatar], hostFade: host.here ? 1 : 0.45, count: room.people.length + ' of 8 players',
+      players: [...room.people].sort((a, b) => (b.id === host.id) - (a.id === host.id)).map((p) => ({ id: p.id, name: p.name, color: p.color, fade: p.here ? 1 : 0.45, role: [p.id === me.id && 'You', p.id === host.id && 'Host', !p.here && 'Away'].filter(Boolean).join(', ') })),
+      pointers: [{ id: 'me', ref: this.meRef, name: me.name, pic: false, color: me.color, text: me.ink, fade: 1 }, ...others.map((p) => ({ id: p.id, ref: null, name: p.name, pic: p.id !== host.id, src: AVATARS[p.avatar], color: p.color, text: p.ink, fade: p.here ? 1 : 0.4 }))],
+      canGo: isHost && n > 0, canCancel: minute, buttons: isHost && !s.asking && (n > 0 || minute), asking: isHost && s.asking, others: others.length ? ' and your friends will leave the lobby' : '',
+      guest: !isHost, waitingFor: between ? 'The next game will start soon. Waiting for ' + host.name + '.' : 'Waiting for ' + host.name + ' to start',
+      ask: this.ask, keep: this.keep, quit: this.props.onCancel, leave: this.props.onLeave, go: this.go, starting: s.big > 0, big: s.big
     };
   }
 
@@ -94,7 +95,6 @@ export default class Lobby extends React.Component {
     const v = this.renderVals();
     return (
       <div className="screen-lobby">
-      {v.waiting ? (
         <main className="lobby" ref={v.stageRef} style={{ position: 'relative', isolation: 'isolate', minHeight: '100vh', overflow: 'hidden', display: 'flex', flexDirection: 'column', background: '#ffffff', color: '#151515', fontFamily: 'Manrope, \'Helvetica Neue\', sans-serif', userSelect: 'none', WebkitUserSelect: 'none' }}>
           <header style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '16px', minHeight: '60px', boxSizing: 'border-box', padding: '8px 40px 8px 20px', borderBottom: '1px solid #e6e6e6' }}>
             <p style={{ margin: 0, display: 'flex', alignItems: 'center', gap: '6px', fontSize: '17px', fontWeight: 700 }}><Brand /><span style={{ color: '#6b6b6b', fontWeight: 500 }}>Lobby</span></p>
@@ -121,7 +121,7 @@ export default class Lobby extends React.Component {
                 <div style={{ position: 'absolute', inset: '17%', border: '1px solid rgba(255, 255, 255, 0.85)', borderRadius: '50%' }} />
                 <div style={{ position: 'absolute', inset: 0, border: `1px solid ${v.redSoft}`, borderRadius: '50%', boxSizing: 'border-box' }} />
                 <div className="lobby-host" style={{ position: 'absolute', zIndex: 2, left: '50%', top: '50%', width: '180px', transformOrigin: '50% 66px', margin: '-66px 0 0 -90px', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '6px' }}>
-                  <img src={v.hostSrc} alt="" draggable="false" style={{ boxSizing: 'border-box', display: 'block', width: '132px', height: '132px', border: '6px solid #ffffff', borderRadius: '50%' }} />
+                  <img src={v.hostSrc} alt="" draggable="false" style={{ boxSizing: 'border-box', display: 'block', width: '132px', height: '132px', border: '6px solid #ffffff', borderRadius: '50%', opacity: v.hostFade }} />
                   <span style={{ fontSize: '18px', fontWeight: 700, textAlign: 'center' }}>{v.host}</span>
                 </div>
               </div>
@@ -130,7 +130,7 @@ export default class Lobby extends React.Component {
               <h2 style={{ margin: 0, fontSize: '15px', fontWeight: 700 }}>{v.count}</h2>
               <ul style={{ display: 'flex', flexDirection: 'column', gap: '8px', margin: 0, padding: 0, listStyle: 'none' }}>
                 {v.players.map((p, i) => (
-                  <li key={p.id ?? i} style={{ display: 'flex', alignItems: 'center', gap: '10px', fontSize: '16px', fontWeight: 600 }}><span style={{ width: '34px', height: '14px', borderRadius: '3px', background: p.color, transform: 'skewX(-12deg)' }} /><span style={{ flex: 1 }}>{p.name}</span><span style={{ fontSize: '14px', fontWeight: 500, color: '#636363' }}>{p.role}</span></li>
+                  <li key={p.id ?? i} style={{ display: 'flex', alignItems: 'center', gap: '10px', fontSize: '16px', fontWeight: 600 }}><span style={{ flex: 'none', opacity: p.fade, width: '34px', height: '14px', borderRadius: '3px', background: p.color, transform: 'skewX(-12deg)' }} /><span style={{ flex: 1, minWidth: 0, overflowWrap: 'anywhere' }}>{p.name}</span><span style={{ fontSize: '14px', fontWeight: 500, color: '#636363' }}>{p.role}</span></li>
                 ))}
               </ul>
             </section>
@@ -141,13 +141,14 @@ export default class Lobby extends React.Component {
                   <p id="cancel-q" style={{ margin: 0, fontSize: '16px', lineHeight: 1.45, fontWeight: 600 }}>Cancel this game? The link will stop working{v.others}.</p>
                   <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
                     <button ref={v.keepRef} type="button" onClick={v.keep} style={{ flex: 1, minHeight: '48px', padding: '0 14px', border: 0, borderRadius: '24px', background: '#151515', color: '#ffffff', fontFamily: 'inherit', fontSize: '15px', fontWeight: 700, whiteSpace: 'nowrap' }}>Keep waiting</button>
-                    {v.inFlow ? (
-                      <button type="button" onClick={v.quit} style={{ flex: 1, minHeight: '48px', padding: '0 14px', border: '1px solid #cfcfcf', borderRadius: '24px', background: '#ffffff', color: '#151515', fontFamily: 'inherit', fontSize: '15px', fontWeight: 600, whiteSpace: 'nowrap' }}>Cancel game</button>
-                    ) : null}
-                    {v.alone ? (
-                      <a href="#/setup" style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', boxSizing: 'border-box', minHeight: '48px', padding: '0 14px', border: '1px solid #cfcfcf', borderRadius: '24px', color: '#151515', fontSize: '15px', fontWeight: 600, textDecoration: 'none', whiteSpace: 'nowrap' }}>Cancel game</a>
-                    ) : null}
+                    <button type="button" onClick={v.quit} style={{ flex: 1, minHeight: '48px', padding: '0 14px', border: '1px solid #cfcfcf', borderRadius: '24px', background: '#ffffff', color: '#151515', fontFamily: 'inherit', fontSize: '15px', fontWeight: 600, whiteSpace: 'nowrap' }}>Cancel game</button>
                   </div>
+                </div>
+              ) : null}
+              {v.guest ? (
+                <div data-ui="true" style={{ display: 'flex', flexDirection: 'column', alignItems: 'inherit', gap: '12px' }}>
+                  <p className="lobby-wait" role="status" style={{ margin: 0, maxWidth: '260px', fontSize: '16px', lineHeight: 1.45, fontWeight: 600, textAlign: 'right', overflowWrap: 'anywhere' }}>{v.waitingFor}</p>
+                  <button type="button" onClick={v.leave} style={{ minHeight: '56px', padding: '0 28px', border: '1px solid #cfcfcf', borderRadius: '28px', background: '#ffffff', color: '#151515', fontFamily: 'inherit', fontSize: '17px', fontWeight: 600 }}>Leave</button>
                 </div>
               ) : null}
               {v.buttons ? (
@@ -165,7 +166,7 @@ export default class Lobby extends React.Component {
           <canvas ref={v.inkRef} aria-hidden="true" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', zIndex: 1, pointerEvents: 'none' }} />
           <div aria-hidden="true" style={{ position: 'absolute', inset: 0, zIndex: 2, overflow: 'hidden', pointerEvents: 'none' }}>
             {v.pointers.map((c, i) => (
-              <div key={c.id ?? i} data-cursor={c.id} ref={c.ref} style={{ position: 'absolute', left: 0, top: 0, width: 0, height: 0, opacity: 0 }}><div className="lobby-badge" style={{ width: 0, height: 0 }}>
+              <div key={c.id ?? i} data-cursor={c.id} ref={c.ref} style={{ position: 'absolute', left: 0, top: 0, width: 0, height: 0, opacity: 0 }}><div className="lobby-badge" style={{ width: 0, height: 0, opacity: c.fade }}>
                   <div data-badge="true" style={{ position: 'absolute', left: 0, top: 0, width: 'max-content', display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
                     {c.pic ? (
                       <><span data-ripple="true" style={{ position: 'absolute', left: '50%', top: 0, width: '62px', height: '62px', marginLeft: '-31px', borderRadius: '14px', background: c.color, opacity: 0 }} /><img src={c.src} alt="" style={{ position: 'relative', boxSizing: 'border-box', display: 'block', width: '62px', height: '62px', marginBottom: '-8px', border: `4px solid ${c.color}`, borderRadius: '14px' }} /></>
@@ -181,11 +182,6 @@ export default class Lobby extends React.Component {
             </div>
           ) : null}
         </main>
-      ) : null}
-      {v.playing ? (
-        <Game host={v.host} avatar={v.avatar} settings={v.settings} guests={v.guestCount} onLeave={v.again} />
-      ) : null}
-    
       </div>
     );
   }

@@ -1,16 +1,18 @@
 import React from 'react';
 import { gsap } from 'gsap';
-import { AVATARS } from '../lib/avatars.js';
+import { AVATARS, FACES } from '../lib/avatars.js';
 import { SetupMedia } from '../engines/setup-media.js';
-import Lobby from './Lobby.jsx';
 import penLeft from '../assets/pen-left.png';
 import penRight from '../assets/pen-right.png';
 import { SoundKit } from '../engines/sound.js';
 import Brand from '../lib/Brand.jsx';
 import SoundButton from '../lib/SoundButton.jsx';
+import { lastLook, rememberLook } from '../lib/me.js';
+import { cleanNickname } from '../lib/nickname.js';
+import { createRoom } from '../lib/rooms.js';
+import { goTo } from '../lib/route.js';
 import './Setup.css';
 
-const FACES = [['cap', 'Green cap'], ['curls', 'Curly hair'], ['bun', 'Hair in a bun'], ['specs', 'Glasses and beard'], ['phones', 'Headphones'], ['scarf', 'Teal headscarf'], ['beanie', 'Yellow beanie'], ['waves', 'Long red hair']];
 const theme = (id, words) => ({ id: id.toLowerCase(), name: id, words, text: words.slice(0, 3).map((w) => w.toLowerCase()).join(', ') });
 const STEPS = [
   { key: 'mode', name: 'Game mode', question: 'How do you want to play?', help: 'Both modes are live and timed, for up to 8 players.', options: [
@@ -35,24 +37,38 @@ const STEPS = [
 export default class Setup extends React.Component {
   constructor(props) {
     super(props);
-    this.state = { step: 0, reached: 0, made: false, nickname: '', avatar: 'cap', nameBad: false, pick: { mode: 'race', theme: 'animals', grid: 'm', time: '5' } };
+    const last = lastLook();
+    this.state = { step: 0, reached: 0, making: false, failed: '', nickname: last.nickname, avatar: AVATARS[last.avatar] ? last.avatar : 'cap', nameBad: false, pick: { mode: 'race', theme: 'animals', grid: 'm', time: '5' } };
     this.mediaRef = (el) => { this.canvas = el; };
     this.titleRef = (el) => { this.title = el; };
     this.headRef = (el) => { this.head = el; };
     this.nickRef = (el) => { this.nick = el; };
     this.penA = (el) => { this.left = el; };
     this.penB = (el) => { this.right = el; };
-    this.typeName = (e) => this.setState({ nickname: e.target.value, nameBad: false });
-    this.back = () => this.state.made ? this.move(4) : this.move(this.state.step - 1);
+    this.typeName = (e) => this.setState({ nickname: e.target.value, nameBad: false, failed: '' });
+    this.back = () => this.move(this.state.step - 1);
     this.next = (e) => {
       e.preventDefault();
       const s = this.state;
       if (s.step < STEPS.length - 1) return this.move(s.step + 1);
-      if (!s.nickname.trim()) { this.setState({ nameBad: true }); if (this.nick) this.nick.focus(); return; }
-      this.setState({ made: true, nickname: s.nickname.trim() });
+      if (s.making) return;
+      if (!cleanNickname(s.nickname)) { this.setState({ nameBad: true }); if (this.nick) this.nick.focus(); return; }
+      this.create();
     };
   }
-  move(step) { this.focusHead = true; this.setState((s) => ({ step, reached: Math.max(s.reached, step), made: false, nameBad: false })); }
+  async create() {
+    const { avatar, pick } = this.state, nickname = cleanNickname(this.state.nickname);
+    this.setState({ making: true, failed: '' });
+    try {
+      const { code } = await createRoom({ nickname, avatar, mode: pick.mode, theme: pick.theme, grid: pick.grid, seconds: pick.time * 60 });
+      rememberLook(nickname, avatar);
+      if (!this.gone) goTo('/' + code, { replace: true }); // Back goes to Home, not to a form that is already sent
+    } catch (e) {
+      if (this.gone) return;
+      this.setState({ making: false, failed: e.message === 'offline' ? 'You are offline. Reconnect, then try again.' : e.message === 'too_many_tries' ? 'You made a lot of games. Wait ' + e.wait + ' seconds, then try again.' : 'We could not make the game. Try again in a moment.' });
+    }
+  }
+  move(step) { this.focusHead = true; this.setState((s) => ({ step, reached: Math.max(s.reached, step), failed: '', nameBad: false })); }
   chosen(i) { const st = STEPS[i]; return st.options && st.options.find((o) => o.id === this.state.pick[st.key]); }
   async componentDidMount() {
     SoundKit.music('menu');
@@ -67,9 +83,7 @@ export default class Setup extends React.Component {
   }
   paint() {
     if (!this.ready) return;
-    // The banner leaves the page while the lobby is open, so follow its canvas
-    if (this.canvas !== this.mounted) { if (this.media) this.media.destroy(); this.media = this.canvas ? SetupMedia.mount(this.canvas) : null; this.mounted = this.canvas; }
-    if (!this.media) return;
+    this.media ??= SetupMedia.mount(this.canvas);
     this.media.show({ words: this.chosen(1).words, rows: this.chosen(2).rows, shared: this.state.pick.mode === 'coop' });
     const now = this.title && this.title.textContent, calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
     if (this.shown && now !== this.shown && !calm && gsap) {
@@ -88,7 +102,7 @@ export default class Setup extends React.Component {
       red: this.props.red ?? '#d92818',
       progress: 'Step ' + (s.step + 1) + ' of ' + STEPS.length,
       steps: STEPS.map((x, i) => {
-        const here = i === s.step && !s.made, seen = i <= s.reached, done = !here && (i < s.reached || s.made), v = seen ? value(i) : '';
+        const here = i === s.step, seen = i <= s.reached, done = !here && i < s.reached, v = seen ? value(i) : '';
         return { n: i + 1, name: x.name, value: v, done, todo: !done, locked: !seen, current: here ? 'step' : 'false', cursor: seen ? 'pointer' : 'default',
           aria: x.name + (v ? ', ' + v : '') + (done ? ', done' : ''),
           edge: done || here ? '#151515' : '#cfcfcf', fill: done ? '#151515' : '#ffffff', ink: seen ? '#151515' : '#636363', text: seen ? '#151515' : '#636363', go: () => this.move(i) };
@@ -96,14 +110,14 @@ export default class Setup extends React.Component {
       bannerLabel: s.step === last ? value(0) + ', ' + value(1) : st.name,
       bannerTitle: title, titleSize: title.length > 9 ? 'clamp(30px, 4.2vw, 60px)' : 'clamp(56px, 8vw, 112px)',
       bannerNote: s.step === last ? value(2) + ', ' + value(3) : pick.note || (s.step === 1 ? 'Words like ' + pick.text : pick.big ? (s.step === 2 ? pick.text : 'on the clock') : ''),
-      asking: !s.made, made: s.made, choosing: !!st.options, naming: !st.options, avatar: s.avatar, avatarSrc: AVATARS[s.avatar], settings: [value(0), value(1), this.chosen(2).big, value(3)].join(', '),
+      choosing: !!st.options, naming: !st.options, avatar: s.avatar, avatarSrc: AVATARS[s.avatar],
       avatars: FACES.map(([id, label]) => ({ id, label, src: AVATARS[id], on: s.avatar === id, cls: 'face' + (s.avatar === id ? ' on' : ''), pick: () => this.setState({ avatar: id }) })),
       question: st.question, help: st.help, field: st.key, pairs: st.key === 'theme' ? 'pairs' : '',
       options: (st.options || []).map((o) => { const on = s.pick[st.key] === o.id; return { id: o.id, name: o.name, big: o.big || '', text: o.text, tag: o.tag || '', off: !!o.off, on, cls: 'card' + (on ? ' on' : '') + (o.off ? ' off' : ''), pick: () => this.setState((p) => ({ pick: { ...p.pick, [st.key]: o.id } })) }; }),
       nickname: s.nickname, typeName: this.typeName, nameBad: String(s.nameBad), nameEdge: s.nameBad ? '#c02010' : '#8a8a8a', noteColor: s.nameBad ? '#c02010' : '#636363',
       nameNote: s.nameBad ? 'Enter a nickname so your friends know who is hosting.' : 'Up to 16 characters.',
       summary: [0, 1, 2, 3].map((i) => ({ name: STEPS[i].name, value: value(i), aria: 'Change ' + STEPS[i].name.toLowerCase(), edit: () => this.move(i) })),
-      canBack: s.step > 0, back: this.back, next: this.next, nextText: s.step === last ? 'Create game' : 'Next'
+      canBack: s.step > 0, back: this.back, next: this.next, nextText: s.making ? 'Creating' : s.step === last ? 'Create game' : 'Next', making: s.making, failed: s.failed
     };
   }
 
@@ -111,7 +125,6 @@ export default class Setup extends React.Component {
     const v = this.renderVals();
     return (
       <div className="screen-setup">
-      {v.asking ? (
         <div style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column', background: '#ffffff', color: '#151515', fontFamily: 'Manrope, \'Helvetica Neue\', sans-serif' }}>
           <header style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '16px', padding: '8px 20px', borderBottom: '1px solid #e6e6e6' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
@@ -209,24 +222,20 @@ export default class Setup extends React.Component {
                       </dl>
                     </div>
                   ) : null}
+                  <p role="alert" style={{ margin: 0, fontSize: '15px', fontWeight: 600, color: '#c02010', textAlign: 'right' }}>{v.failed}</p>
                   <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '16px', paddingTop: '4px' }}>
                     <div>
                       {v.canBack ? (
                         <button type="button" onClick={v.back} style={{ minHeight: '56px', padding: '0 26px', border: '1px solid #cfcfcf', borderRadius: '28px', background: '#ffffff', color: '#151515', fontFamily: 'inherit', fontSize: '17px', fontWeight: 600, cursor: 'pointer' }}>Back</button>
                       ) : null}
                     </div>
-                    <button type="submit" style={{ minHeight: '56px', padding: '0 34px', border: 0, borderRadius: '28px', background: '#151515', color: '#ffffff', fontFamily: 'inherit', fontSize: '17px', fontWeight: 700, cursor: 'pointer' }}>{v.nextText}</button>
+                    <button type="submit" aria-disabled={v.making} style={{ minHeight: '56px', padding: '0 34px', border: 0, borderRadius: '28px', background: '#151515', color: '#ffffff', fontFamily: 'inherit', fontSize: '17px', fontWeight: 700, cursor: 'pointer' }}>{v.nextText}</button>
                   </div>
                 </form>
               </div>
             </main>
           </div>
         </div>
-      ) : null}
-      {v.made ? (
-        <Lobby host={v.nickname} avatar={v.avatar} settings={v.settings} onCancel={v.back} />
-      ) : null}
-    
       </div>
     );
   }

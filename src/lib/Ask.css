@@ -1,0 +1,9 @@
+.ask {
+  box-sizing:border-box;width:min(380px,calc(100vw - 32px));padding:24px;border:0;border-radius:20px;background:#fff;color:#151515;font-family:Manrope,'Helvetica Neue',sans-serif;box-shadow:0 24px 70px rgba(0,0,0,.24);
+  &::backdrop{background:rgba(21,21,21,.5)}
+  p{margin:0 0 18px;font-size:17px;line-height:1.45;font-weight:600}
+  div{display:flex;flex-wrap:wrap;gap:8px}
+  button{flex:1;min-height:48px;padding:0 14px;border:1px solid #cfcfcf;border-radius:24px;background:#fff;color:#151515;font:600 15px Manrope,'Helvetica Neue',sans-serif;white-space:nowrap;cursor:pointer}
+  .ask-stay{border-color:#151515;background:#151515;color:#fff;font-weight:700}
+  button:focus-visible{outline:3px solid #d92818;outline-offset:3px}
+}

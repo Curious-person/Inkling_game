@@ -1,5 +1,7 @@
-/* Game codes, and looking one up.
-   The rules match new_room_code() in database/migrations/002_rules.sql. A test fails if they differ. */
+/* Game codes, looking one up, and making a room.
+   The code rules match new_room_code() in database/migrations/002_rules.sql. A test fails if they differ. */
+import { mySecret } from './me.js';
+
 export const CODE_LENGTH = 6;
 export const CODE_LETTERS = 'abcdefghjkmnpqrstuvwxyz23456789'; // no 0, 1, i, l or o: they look alike
 
@@ -13,29 +15,25 @@ export function cleanCode(raw) {
   return { code: kept.slice(0, CODE_LENGTH), refused: kept.length < text.length };
 }
 
-/* SIMULATED until the live server exists. Replace the inside of findRoom with a request, and keep what it gives back:
-     found:      { code, playing, guests }
-     not found:  throws an Error whose message is one of the codes in PROBLEMS (JoinGame.jsx).
-                 room_not_found, room_closed and room_full are the names join_room() raises in the database.
-                 too_many_tries also carries .wait, in seconds.
-   Any other code is "not found". */
-const SAMPLES = {
-  k7tqmz: { guests: 3 },
-  runner: { guests: 4, playing: true },
-  packed: { problem: 'room_full' },
-  sunset: { problem: 'room_closed' },
-  hasten: { problem: 'too_many_tries', wait: 20 },
-  stuck2: { problem: 'unreachable' },
-};
+/* The link to share, on whatever address the site is running */
+export const roomLink = (code) => location.origin + '/' + code;
 
-export function findRoom(code, { signal } = {}) {
-  return new Promise((resolve, reject) => {
-    if (navigator.onLine === false) { reject(new Error('offline')); return; }
-    const timer = setTimeout(() => {
-      const room = SAMPLES[code] ?? { problem: 'room_not_found' };
-      if (room.problem) reject(Object.assign(new Error(room.problem), { wait: room.wait }));
-      else resolve({ code, playing: !!room.playing, guests: room.guests });
-    }, 1400);
-    signal?.addEventListener('abort', () => { clearTimeout(timer); reject(signal.reason); }, { once: true });
-  });
+/* Throws an Error whose message is the server's error name. too_many_tries also carries .wait, in seconds */
+async function ask(path, options = {}) {
+  if (globalThis.navigator?.onLine === false) throw new Error('offline');
+  let res, body;
+  try {
+    res = await fetch(path, { ...options, headers: { ...options.headers, 'x-inkling-player': mySecret() } });
+    body = await res.json();
+  } catch (e) { throw options.signal?.aborted ? options.signal.reason : new Error('unreachable', { cause: e }); }
+  if (!res.ok) throw Object.assign(new Error(res.status >= 500 ? 'unreachable' : body.error), { wait: body.wait });
+  return body;
 }
+
+/* Finds a room by its code, without joining:
+     found:      { code, playing, guests, mine }, mine when this browser already has a place there
+     not found:  throws one of the codes in PROBLEMS (JoinGame.jsx) */
+export const findRoom = (code, { signal } = {}) => ask('/api/rooms/' + code, { signal });
+
+/* Makes a room with this browser as its host and gives { code }. seconds is 180, 300 or 600 */
+export const createRoom = ({ nickname, avatar, mode, theme, grid, seconds }) => ask('/api/rooms', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ nickname, avatar, mode, theme, grid, seconds }), signal: AbortSignal.timeout?.(10000) });

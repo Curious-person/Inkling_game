@@ -1,87 +1,67 @@
 import React from 'react';
 import { gsap } from 'gsap';
 import { AVATARS } from '../lib/avatars.js';
-import { CREW } from '../lib/crew.js';
+import { RED } from '../lib/colors.js';
 import { GameKit } from '../engines/game.js';
-import Results from './Results.jsx';
 import { SoundKit } from '../engines/sound.js';
+import { modeName } from '../lib/settings.js';
+import Ask from '../lib/Ask.jsx';
 import Brand from '../lib/Brand.jsx';
 import SoundButton from '../lib/SoundButton.jsx';
 import './Game.css';
 
-// Sample progress, so the layout can be judged part-way through a game: who found each word so far, then who finds the next ones
-const SO_FAR = ['me', 0, 'me', 1, 0, 'me', 2, 'me', 3, 1], NEXT = [0, 3, 0, 1, 2, 0], LOW = 30;
-const HOW_MANY = { 10: 8, 12: 12, 15: 18 };
+const LOW = 30;
+/* One game, as the server tells it. The server decides who found what and when it is over; this screen shows that,
+   and sends what you marked. It stays for a moment after the end, until Room moves on to the results. */
 export default class Game extends React.Component {
   constructor(props) {
     super(props);
     for (const k of ['stage', 'grid', 'ink', 'letters', 'clock', 'rank', 'me']) this[k + 'Ref'] = (el) => { this[k + 'El'] = el; };
-    this.quit = () => this.props.onLeave && this.props.onLeave();
-    // Play again returns to the lobby, or starts this page over when it is open by itself
-    this.again = () => this.props.onLeave ? this.props.onLeave() : this.setState(this.fresh(), () => this.open());
-    this.state = { ...this.fresh() };
+    this.ask = () => this.setState({ asking: true });
+    this.stay = () => this.setState({ asking: false });
+    this.state = { left: this.left(), asking: false };
   }
-  crew() { return CREW.slice(0, Math.min(7, parseInt(this.props.guests ?? 4, 10) || 0)); }
-  fresh() {
-    const [mode, theme, grid, time] = (this.props.settings || 'Race, Animals, 12 × 12, 5 minutes').split(', '), size = parseInt(grid, 10) || 12, total = (parseInt(time, 10) || 5) * 60, n = this.crew().length;
-    this.board = GameKit ? GameKit.board(theme, size, HOW_MANY[size] || 12) : null;
-    const found = {};
-    if (this.board) SO_FAR.slice(0, Math.round(this.board.words.length * 0.56)).forEach((who, i) => { found[this.board.words[i].text] = who === 'me' ? 'me' : n ? CREW[who % n].id : 'me'; });
-    return { mode, theme, size, total, left: this.props.timeLeft === 'last 30 seconds' ? LOW : Math.round(total * 0.62), found, over: false };
-  }
+  left() { const { game } = this.props.room; return Math.max(0, Math.ceil((Math.min(game.endsAt - this.props.live.now(), game.endsAt - game.startsAt)) / 1000)); }
+  person(id) { return this.props.room.game.players.find((p) => p.id === id); }
+  others() { const { room } = this.props; return room.people.filter((p) => p.id !== room.you); }
   calm() { return !gsap || matchMedia('(prefers-reduced-motion: reduce)').matches; }
-  async componentDidMount() {
-    if (this.gone || !GameKit) return;
-    if (this.board) this.open(); else this.setState(this.fresh(), () => this.open());
-  }
-  componentWillUnmount() { this.gone = true; this.close(); }
-  componentDidUpdate(prev) {
-    if (prev && this.kit && ['guests', 'settings', 'timeLeft'].some((k) => prev[k] !== this.props[k])) { this.close(); this.setState(this.fresh(), () => this.open()); return; }
-    this.slide();
-    // The game ends when time runs out or every word is found; a short pause lets the last moment land
-    if (this.kit && !this.ending && (!this.state.left || this.board.words.every((w) => this.state.found[w.text]))) { SoundKit.music(null); this.ending = setTimeout(() => { this.close(); if (!this.gone) this.setState({ over: true }); }, 1800); }
-  }
-  close() { clearTimeout(this.ending); this.ending = null; clearInterval(this.ticking); clearTimeout(this.next); if (this.floating) this.floating.kill(); if (this.kit) this.kit.destroy(); this.kit = null; }
-  open() {
-    if (this.gone || !this.stageEl) return;
+  componentDidMount() {
+    const { live, room } = this.props, { game } = room;
+    // "Go" only for those who were here for the start
+    if (live.now() - game.startsAt < 1500) SoundKit.play('go');
     SoundKit.music('game');
-    const b = this.board, red = () => this.props.red ?? '#d92818';
-    this.kit = GameKit.mount({ stage: this.stageEl, grid: this.gridEl, ink: this.inkEl, me: this.meEl, board: b, color: red, claim: (stroke) => this.claim(stroke) });
-    b.words.filter((w) => this.state.found[w.text]).forEach((w, i) => { const id = this.state.found[w.text]; this.kit.mark(w, id === 'me' ? red() : CREW.find((g) => g.id === id).color, 0.5 + i * 0.12); });
-    this.crew().forEach((g) => this.kit.join(g.id, { cursor: this.stageEl.querySelector('[data-cursor="' + g.id + '"]'), color: g.color }));
+    this.kit = GameKit.mount({ stage: this.stageEl, grid: this.gridEl, ink: this.inkEl, me: this.meEl, size: game.size, color: () => live.me?.color ?? RED, claim: (stroke) => this.claim(stroke), cursor: live.cursor('game') });
+    this.unhear = live.onCursor((m) => this.kit.hear(m));
+    this.marked = new Set(); this.sync(true);
     if (!this.calm()) {
-      gsap.fromTo(this.lettersEl.children, { opacity: 0 }, { opacity: 1, duration: 0.4, stagger: { amount: 0.5, grid: [b.size, b.size], from: 'center' } });
+      gsap.fromTo(this.lettersEl.children, { opacity: 0 }, { opacity: 1, duration: 0.4, stagger: { amount: 0.5, grid: [game.size, game.size], from: 'center' } });
       this.floating = gsap.timeline().fromTo(this.clockEl, { y: 40, opacity: 0 }, { y: 0, opacity: 1, duration: 0.6, delay: 0.3, ease: 'back.out(1.6)' }).to(this.clockEl, { y: -5, duration: 2.2, ease: 'sine.inOut', yoyo: true, repeat: -1 });
     }
-    this.ticking = setInterval(() => this.setState((s) => ({ left: Math.max(0, s.left - 1) })), 1000);
-    this.turn = 0; this.queue(4500);
+    // Always worked out from the end, never counted down, so a sleeping tab wakes up with the right time
+    this.ticking = setInterval(() => { const left = this.left(); if (left !== this.state.left && !this.props.room.game.over) this.setState({ left }); }, 200);
   }
-  // Whoever finishes a word first gets it. A stand-in for claim_word() until the live server decides
-  take(word, id) {
-    if (this.state.found[word.text] || !this.state.left) return false;
-    this.before(); this.setState((s) => ({ found: { ...s.found, [word.text]: id } }));
-    SoundKit.play(id === 'me' ? 'found' : 'friend');
-    return true;
-  }
-  // Your stroke counts when it covers a hidden word exactly, from either end
-  claim({ r, c, dr, dc, len }) {
-    const covers = (w, r, c, dr, dc) => w.r === r && w.c === c && w.dr === dr && w.dc === dc && w.text.length - 1 === len;
-    const word = this.board.words.find((w) => covers(w, r, c, dr, dc) || covers(w, r + dr * len, c + dc * len, -dr, -dc));
-    return !!word && this.take(word, 'me');
-  }
-  // Every few seconds a guest finds a word, so the grid, lists and standings can be seen changing.
-  // By itself this page keeps two words hidden, so it stays open to look at; played from the lobby it runs to the end
-  queue(wait) {
-    this.next = setTimeout(() => {
-      const crew = this.crew(), open = this.board.words.filter((w) => !this.state.found[w.text]);
-      if (!this.kit || !crew.length || open.length < (this.props.onLeave ? 1 : 3) || !this.state.left) return;
-      const who = crew[NEXT[this.turn++ % NEXT.length] % crew.length], word = open[0];
-      this.kit.find(who.id, word, () => this.take(word, who.id));
-      this.queue(7000);
-    }, wait);
-  }
+  componentWillUnmount() { clearInterval(this.ticking); this.floating?.kill(); this.unhear(); this.kit.destroy(); }
   // Remember where each row was, then slide it from there once the order has changed
-  before() { this.rows = new Map([...this.rankEl.children].map((el) => [el.dataset.player, { y: el.offsetTop, n: el.querySelector('[data-score]').textContent }])); }
+  getSnapshotBeforeUpdate(prev) {
+    if (prev.room.game !== this.props.room.game) this.rows = new Map([...this.rankEl.children].map((el) => [el.dataset.player, { y: el.offsetTop, n: el.querySelector('[data-score]').textContent }]));
+    return null;
+  }
+  componentDidUpdate(prev) { this.slide(); if (prev.room !== this.props.room) this.sync(); }
+  /* Brings the cursors and the ink up to date with the server's state */
+  sync(first) {
+    const { room } = this.props, now = this.others(), ids = now.map((p) => p.id);
+    (this.was || []).filter((id) => !ids.includes(id)).forEach((id) => this.kit.leave(id));
+    now.forEach((p) => { this.kit.join(p.id, { cursor: this.stageEl.querySelector('[data-cursor="' + p.id + '"]'), color: p.color }); this.kit.away(p.id, !p.here); });
+    this.was = ids;
+    const fresh = room.game.words.filter((w) => w.by && !this.marked.has(w.text));
+    fresh.forEach((w, i) => { this.marked.add(w.text); this.kit.mark(w, this.person(w.by).color, first ? 0.5 + i * 0.12 : 0); });
+    if (fresh.length && !first) SoundKit.play(fresh.some((w) => w.by === room.you) ? 'found' : 'friend');
+  }
+  async claim(stroke) {
+    const { live } = this.props, { outcome, word, by } = await live.claim(stroke);
+    if (outcome === 'taken') live.say(by === this.props.room.you ? 'You already have ' + word + '.' : (this.person(by)?.name ?? 'Somebody') + ' already found ' + word + '.', 3000);
+    return outcome === 'found';
+  }
   slide() {
     if (!this.rows || !this.rankEl) return;
     const was = this.rows; this.rows = null;
@@ -94,26 +74,25 @@ export default class Game extends React.Component {
     }
   }
   renderVals() {
-    const s = this.state, red = this.props.red ?? '#d92818', host = this.props.host || 'Sam', mine = this.props.avatar || 'cap', coop = s.mode === 'Co-op', words = this.board ? this.board.words : [];
-    // Nobody shares the host's picture: that guest takes the spare one
-    const crew = this.crew(), src = (g) => AVATARS[g.avatar === mine ? 'cap' : g.avatar], count = (id) => Object.values(s.found).filter((v) => v === id).length;
-    const all = [{ id: 'me', name: host, you: 'You', color: red, src: AVATARS[mine], n: count('me') }, ...crew.map((g) => ({ id: g.id, name: g.name, you: '', color: g.color, src: src(g), n: count(g.id) }))];
-    const order = all.map((p, i) => ({ ...p, i })).sort((a, b) => b.n - a.n || a.i - b.i), top = Math.max(1, order[0].n);
+    const s = this.state, { room, live } = this.props, { game } = room, me = live.me, coop = game.mode === 'coop', { words } = game;
+    const present = new Map(room.people.map((p) => [p.id, p])), count = (id) => words.filter((w) => w.by === id).length;
+    // Somebody who left stays in the standings only with the words they found
+    const all = game.players.map((p, i) => ({ ...p, i, src: AVATARS[p.avatar], n: count(p.id), fade: present.get(p.id)?.here ? 1 : 0.45, you: p.id === me.id ? 'You' : !present.has(p.id) ? 'Left' : present.get(p.id).here ? '' : 'Away' })).filter((p) => p.n || present.has(p.id));
+    const order = all.sort((a, b) => b.n - a.n || a.i - b.i), top = Math.max(1, order[0].n);
     const SIZE = [[72, 5, 18, 23, 44], [60, 4, 15, 19, 34], [52, 4, 13, 17, 28], [44, 3, 12, 16, 22]];
-    const yours = words.filter((w) => s.found[w.text] === 'me'), left = words.filter((w) => !s.found[w.text]), theirs = words.filter((w) => s.found[w.text] && s.found[w.text] !== 'me');
-    const clock = Math.floor(s.left / 60) + ':' + String(s.left % 60).padStart(2, '0'), low = s.left <= LOW, out = {};
+    const yours = words.filter((w) => w.by === me.id), left = words.filter((w) => !w.by), theirs = words.filter((w) => w.by && w.by !== me.id);
+    const time = game.over?.reason === 'time_up' ? 0 : s.left, clock = Math.floor(time / 60) + ':' + String(time % 60).padStart(2, '0'), low = time <= LOW, out = {};
     for (const k of ['stage', 'grid', 'ink', 'letters', 'clock', 'rank']) out[k + 'Ref'] = this[k + 'Ref'];
-    return { ...out, playing: !s.over, over: s.over, again: this.again, hostName: host, avatar: mine, rules: this.props.settings || 'Race, Animals, 12 × 12, 5 minutes', guestCount: String(crew.length), result: JSON.stringify(words.map((w) => [w.text, s.found[w.text] || null])),
-      red, mode: s.mode, about: [s.theme, s.size + ' × ' + s.size].join(', '), size: s.size,
+    return { ...out, mine: me.color, mineInk: me.ink, mode: modeName(game.mode), about: room.settings.theme + ', ' + game.size + ' × ' + game.size, size: game.size,
       title: yours.length ? 'You found ' + yours.length + (yours.length === 1 ? ' word' : ' words') : 'Find your first word',
       yours, left, leftTitle: left.length ? left.length + ' still hidden' : 'Every word is found',
-      anyTheirs: theirs.length > 0, theirs: theirs.map((w) => { const g = CREW.find((c) => c.id === s.found[w.text]); return { text: w.text, by: g.name, color: g.color }; }),
-      letters: this.board ? this.board.letters.map((ch) => ({ ch })) : [], gridLabel: s.size + ' by ' + s.size + ' letter grid with ' + words.length + ' hidden words',
-      clock, clockLabel: clock + ' left', clockNote: !s.left ? 'Time is up' : low ? 'Hurry' : 'Time left', clockBg: low ? red : '#151515', clockInk: low ? '#ffffff' : red, clockPart: s.left / s.total,
+      anyTheirs: theirs.length > 0, theirs: theirs.map((w) => { const p = this.person(w.by); return { text: w.text, by: p.name, color: p.color }; }),
+      letters: [...game.letters].map((ch) => ({ ch })), gridLabel: game.size + ' by ' + game.size + ' letter grid with ' + words.length + ' hidden words',
+      clock, clockLabel: clock + ' left', clockNote: !time ? 'Time is up' : low ? 'Hurry' : 'Time left', clockBg: low ? RED : '#151515', clockInk: low ? '#ffffff' : RED, clockPart: time * 1000 / (game.endsAt - game.startsAt),
       rankTitle: coop ? 'Team, ' + (words.length - left.length) + ' of ' + words.length + ' found' : 'Standings',
       ranks: order.map((p, i) => { const [pic, edge, round, text, score] = SIZE[Math.min(i, 3)]; return { ...p, place: 1 + order.findIndex((q) => q.n === p.n), pic: pic + 'px', edge: edge + 'px', round: round + 'px', text: text + 'px', score: score + 'px', bar: p.n / top * 100 + '%', said: p.n + (p.n === 1 ? ' word' : ' words') }; }),
-      pointers: [{ id: 'me', ref: this.meRef, name: host, pic: false, color: red, text: '#ffffff' }, ...crew.map((g) => ({ id: g.id, ref: null, name: g.name, pic: true, src: src(g), color: g.color, text: '#151515' }))],
-      inFlow: !!this.props.onLeave, alone: !this.props.onLeave, quit: this.quit
+      pointers: [{ id: 'me', ref: this.meRef, name: me.name, pic: false, color: me.color, text: me.ink }, ...this.others().map((p) => ({ id: p.id, ref: null, name: p.name, pic: true, src: AVATARS[p.avatar], color: p.color, text: p.ink }))],
+      ask: this.ask, asking: s.asking && !game.over, stay: this.stay, leave: this.props.onLeave
     };
   }
 
@@ -121,19 +100,13 @@ export default class Game extends React.Component {
     const v = this.renderVals();
     return (
       <div className="screen-game">
-      {v.playing ? (
         <main className="gm" ref={v.stageRef} style={{ position: 'relative', isolation: 'isolate', minHeight: '100vh', display: 'flex', flexDirection: 'column', background: '#ffffff', color: '#151515', fontFamily: 'Manrope, \'Helvetica Neue\', sans-serif', userSelect: 'none', WebkitUserSelect: 'none' }}>
           <header style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '16px', minHeight: '60px', boxSizing: 'border-box', padding: '8px 20px', borderBottom: '1px solid #e6e6e6' }}>
             <p style={{ margin: 0, display: 'flex', alignItems: 'center', gap: '6px', fontSize: '17px', fontWeight: 700 }}><Brand /><span style={{ color: '#6b6b6b', fontWeight: 500 }}>{v.mode}</span></p>
             <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
               <p className="gm-set" style={{ margin: 0, fontSize: '15px', fontWeight: 500, color: '#636363' }}>{v.about}</p>
               <div style={{ display: 'flex', gap: '8px' }}><SoundButton music /><SoundButton /></div>
-              {v.inFlow ? (
-                <button type="button" onClick={v.quit} style={{ minHeight: '44px', padding: '0 18px', border: '1px solid #cfcfcf', borderRadius: '22px', background: '#ffffff', color: '#151515', fontFamily: 'inherit', fontSize: '15px', fontWeight: 600 }}>Leave</button>
-              ) : null}
-              {v.alone ? (
-                <a href="#/lobby" style={{ display: 'flex', alignItems: 'center', boxSizing: 'border-box', minHeight: '44px', padding: '0 18px', border: '1px solid #cfcfcf', borderRadius: '22px', color: '#151515', fontSize: '15px', fontWeight: 600, textDecoration: 'none' }}>Leave</a>
-              ) : null}
+              <button type="button" onClick={v.ask} style={{ minHeight: '44px', padding: '0 18px', border: '1px solid #cfcfcf', borderRadius: '22px', background: '#ffffff', color: '#151515', fontFamily: 'inherit', fontSize: '15px', fontWeight: 600 }}>Leave</button>
             </div>
           </header>
           <div className="gm-cols" style={{ flex: 1, display: 'grid', gridTemplateColumns: '300px minmax(0, 1fr) 300px' }}>
@@ -142,7 +115,7 @@ export default class Game extends React.Component {
                 <h1 style={{ margin: 0, fontFamily: 'Grandstander, \'Comic Neue\', cursive', fontWeight: 100, fontSize: '46px', lineHeight: 1.04, letterSpacing: '-0.02em', textWrap: 'balance' }}>{v.title}</h1>
                 <ul style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: '8px', margin: 0, padding: 0, listStyle: 'none' }}>
                   {v.yours.map((w, i) => (
-                    <li key={w.id ?? i} data-word={w.text} style={{ position: 'relative', padding: '5px 16px 6px', color: '#ffffff', fontSize: '19px', fontWeight: 700, letterSpacing: '0.06em' }}><span style={{ position: 'absolute', inset: 0, borderRadius: '3px', background: v.red, transform: 'skewX(-10deg) rotate(-0.6deg)' }} /><span style={{ position: 'relative' }}>{w.text}</span></li>
+                    <li key={w.id ?? i} data-word={w.text} style={{ position: 'relative', padding: '5px 16px 6px', color: v.mineInk, fontSize: '19px', fontWeight: 700, letterSpacing: '0.06em' }}><span style={{ position: 'absolute', inset: 0, borderRadius: '3px', background: v.mine, transform: 'skewX(-10deg) rotate(-0.6deg)' }} /><span style={{ position: 'relative' }}>{w.text}</span></li>
                   ))}
                 </ul>
               </div>
@@ -159,7 +132,7 @@ export default class Game extends React.Component {
                   <h2 style={{ margin: 0, fontSize: '15px', fontWeight: 700 }}>Found by friends</h2>
                   <ul style={{ display: 'flex', flexDirection: 'column', gap: '6px', margin: 0, padding: 0, listStyle: 'none' }}>
                     {v.theirs.map((w, i) => (
-                      <li key={w.id ?? i} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '10px', fontSize: '16px', fontWeight: 600, letterSpacing: '0.04em' }}><span style={{ position: 'relative', padding: '0 4px' }}><span style={{ position: 'absolute', left: 0, right: 0, bottom: '1px', height: '9px', borderRadius: '2px', background: w.color, transform: 'skewX(-12deg)' }} /><span style={{ position: 'relative' }}>{w.text}</span></span><span style={{ fontSize: '14px', fontWeight: 500, letterSpacing: 0, color: '#636363' }}>{w.by}</span></li>
+                      <li key={w.id ?? i} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '10px', fontSize: '16px', fontWeight: 600, letterSpacing: '0.04em' }}><span style={{ position: 'relative', padding: '0 4px' }}><span style={{ position: 'absolute', left: 0, right: 0, bottom: '1px', height: '9px', borderRadius: '2px', background: w.color, transform: 'skewX(-12deg)' }} /><span style={{ position: 'relative' }}>{w.text}</span></span><span style={{ fontSize: '14px', fontWeight: 500, letterSpacing: 0, color: '#636363', minWidth: 0, overflowWrap: 'anywhere' }}>{w.by}</span></li>
                     ))}
                   </ul>
                 </div>
@@ -186,7 +159,7 @@ export default class Game extends React.Component {
                 {v.ranks.map((p, i) => (
                   <li key={p.id ?? i} data-player={p.id} style={{ display: 'flex', alignItems: 'center', gap: '12px', background: '#ffffff' }}>
                     <span style={{ flex: 'none', width: '16px', fontSize: '15px', fontWeight: 700, color: '#636363' }}>{p.place}</span>
-                    <span style={{ flex: 'none', width: '72px', display: 'flex', justifyContent: 'center' }}><img src={p.src} alt="" draggable="false" style={{ boxSizing: 'border-box', display: 'block', width: p.pic, height: p.pic, border: `${p.edge} solid ${p.color}`, borderRadius: p.round }} /></span>
+                    <span style={{ flex: 'none', width: '72px', display: 'flex', justifyContent: 'center' }}><img src={p.src} alt="" draggable="false" style={{ boxSizing: 'border-box', display: 'block', width: p.pic, height: p.pic, border: `${p.edge} solid ${p.color}`, borderRadius: p.round, opacity: p.fade }} /></span>
                     <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: '5px' }}><span style={{ fontSize: p.text, fontWeight: 700, lineHeight: 1.15, overflowWrap: 'anywhere' }}>{p.name}<span style={{ marginLeft: '6px', fontSize: '14px', fontWeight: 500, color: '#636363' }}>{p.you}</span></span><span aria-hidden="true" style={{ width: p.bar, height: '9px', borderRadius: '2px', background: p.color, transform: 'skewX(-12deg)', transition: 'width 0.5s' }} /></span>
                     <span data-score="true" aria-label={p.said} style={{ flex: 'none', fontSize: p.score, fontWeight: 700, lineHeight: 1, fontVariantNumeric: 'tabular-nums' }}>{p.n}</span>
                   </li>
@@ -207,11 +180,7 @@ export default class Game extends React.Component {
             ))}
           </div>
         </main>
-      ) : null}
-      {v.over ? (
-        <Results host={v.hostName} avatar={v.avatar} settings={v.rules} guests={v.guestCount} result={v.result} onAgain={v.again} />
-      ) : null}
-    
+        {v.asking ? <Ask question="Leave this game? Your words stay, but you cannot come back to your place." stay="Keep playing" go="Leave game" onStay={v.stay} onGo={v.leave} /> : null}
       </div>
     );
   }

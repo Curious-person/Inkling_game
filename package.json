@@ -8,10 +8,11 @@
     "node": ">=22.12"
   },
   "scripts": {
-    "dev": "vite",
+    "dev": "node server/dev.js",
     "build": "vite build",
-    "preview": "vite preview",
+    "start": "node server/index.js",
     "test": "node --test tests/*.test.js",
+    "friends": "node scripts/practice-friends.js",
     "db:setup": "node scripts/db-setup.js",
     "db:demo": "node scripts/db-demo.js",
     "db:bundle": "node scripts/db-bundle.js"
@@ -22,7 +23,8 @@
     "pg": "^8.23.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
-    "three": "^0.188.0"
+    "three": "^0.188.0",
+    "ws": "^8.23.4"
   },
   "devDependencies": {
     "@vitejs/plugin-react": "^6.4.0",

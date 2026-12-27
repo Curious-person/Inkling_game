@@ -48,7 +48,7 @@ Made with GSAP. Things move like a hand with a marker: quick to start, soft to l
 - Things arriving use `power2.out` or `power3.out`, 0.4 to 0.7 seconds.
 - Buttons and badges that appear get a small spring, `back.out`.
 - When scores change, rows slide to their new places so the eye can follow.
-- With reduced motion switched on, everything appears in its final place: no sweep, confetti or wandering cursors.
+- With reduced motion switched on, everything appears in its final place: no sweep or confetti. Friends’ cursors still show where they are, without gliding.
 
 ## Loading screen
 
@@ -101,15 +101,25 @@ Marker, paper, bubbles and wooden keys, plus a small cartoon crowd. Effects are 
 
 **Setup.** Steps on the left, one question at a time on the right, and a banner above that shows the choice so far: the theme's words get picked out in marker.
 
-**Lobby.** The host's picture sits in the middle of a red radar. Friends are live cursors around it, each with a picture and name in their color. Pictures stay on the side away from the center and never overlap. Anyone can draw, and ink fades five seconds after they lift the pen.
+**Guest.** What someone sees after opening a link. It is the "Who is hosting?" step of Setup on a page of its own: the title says whose game it is, then the settings, how many are in, a nickname, a picture and one black button.
+- A picture somebody has is gray and labelled "Taken". If yours is taken while you choose, you get a free one and a line saying so.
+- The chosen picture has an off-black outline, not red, because red belongs to the host.
 
-**Game.** Your words on the left, the grid in the middle, standings on the right, and a black timer pill floating below. First place is the largest row and each one after is smaller. Friends' cursors step back from the letters you are reading. On a phone the grid comes first and the lists follow.
+**Something went wrong.** The octopus, one large title that says what happened, one line of help, and what to do next.
+
+**Lobby.** The host's picture sits in the middle of a red radar, for everyone. Friends are live cursors around it, each with a picture and name in their color. Until they move they rest on a ring, each on their own side. You see your own cursor in your own color. Pictures stay on the side away from the center. Anyone can draw, and ink fades five seconds after they lift the pen.
+
+**Game.** Your words on the left, the grid in the middle, standings on the right, and a black timer pill floating below. First place is the largest row and each one after is smaller. Friends' cursors step back from the letters you are reading, and their marker shows lightly while they drag. Your ink stays while the server decides, then turns solid or fades. On a phone the grid comes first and the lists follow.
 
 **Results.**
 - *You won:* a badge in your color, confetti, "You won".
-- *Someone else won:* the same badge in their color with their name, no confetti.
+- *Someone else won:* the same badge in their color, "Mia has won", no confetti.
 - After five seconds the picture moves from the badge to first place, with second and third beside it and everyone else in a list below.
 - *Co-op:* one screen, no ranking. Confetti for a win, or a plain message that time ran out.
+
+**Short messages.** An off-black pill at the top: "Mia is the host now", "Leo already found TIGER". It goes away by itself. "Reconnecting" has a pulsing red marker and stays until the connection is back. In a game it lies over the header, never over the letters.
+
+**People who are away** are faded, and the list says "Away" or "Left".
 
 ## Avatars
 
@@ -128,4 +138,4 @@ Short, plain and friendly. Say what happened or what to do next: "Waiting for fr
 
 ## Where it lives in the code
 
-Colors and sizes are written directly in each screen, not in a shared theme file. Player colors are in `src/lib/crew.js` and the `player_colors` table. Fonts are in `src/global.css`, and pictures in `src/assets/`. The original canvas is in `design/canvas/`.
+Colors and sizes are written directly in each screen, not in a shared theme file. Player colors come from the `player_colors` table; `src/lib/colors.js` repeats them for things that belong to nobody, such as confetti. Fonts are in `src/global.css`, and pictures in `src/assets/`. The original canvas is in `design/canvas/`.

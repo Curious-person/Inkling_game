@@ -3,14 +3,16 @@
 ## The flow
 
 ```
-Home ── Create a game ── Setup ── Lobby ── 3, 2, 1 ── Game ── Results
-  │                                 ▲                            │
-  └─ Join a game (type a code) ─────┘◄──────── Play again ───────┘
+Home ── Create a game ── Setup ───────────────┐
+  │                                           ▼
+  └─ Join a game ─┐                         Lobby ── 3, 2, 1 ── Game ── Results
+                  ├─ Pick a name, picture ──► ▲                            │
+  Share link ─────┘                           └──────── Play again ────────┘
 ```
 
 ## Rules
 
-**Players.** 2 to 8 in a room, no accounts. A guest opens the link and picks a nickname of up to 16 characters and a picture. A second Sam becomes "Sam 2". The host is always ketchup red, and guests get a color in the order they arrive.
+**Players.** 2 to 8 in a room, no accounts. A guest opens the link and picks a nickname of up to 16 characters and a picture nobody in the room has. Opening the link does not join by itself. A second Sam becomes "Sam 2". The host is always ketchup red, and guests get a color in the order they arrive.
 
 **Modes.**
 - *Race:* each word is one point and the most words wins. Equal scores share the win.
@@ -27,31 +29,24 @@ Home ── Create a game ── Setup ── Lobby ── 3, 2, 1 ── Game �
 
 Time is 3, 5 or 10 minutes.
 
-**Lobby.** Continue appears once a friend has joined. Cancel appears after a minute.
+**Lobby.** The host gets Continue once a friend is connected, and Cancel after a minute. Cancel closes the room for everyone. Guests can leave.
 
 **Finding words.** Words run across, down or diagonally, and dragging from either end counts. The first finder gets the word, and the server decides who was first. The game ends when every word is found or time runs out.
 
-**Coming and going.** Joining mid-game is fine and starts on zero. Someone who loses connection keeps their place and finds, and can come back in the same browser. If the host leaves, whoever has been there longest takes over. A room closes ten minutes after it empties.
+**Coming and going.**
+- Joining mid-game is fine and starts on zero. Someone who joins during results waits in the lobby.
+- Someone who loses connection comes back in the same browser to the same place, color and score. During a game or results their place is kept. In the lobby it is freed after a minute, unless nobody else is connected.
+- If the host leaves, or is disconnected for a minute, whoever has been there longest and is connected takes over.
+- If everyone else leaves a game, the last player can keep playing.
+- One browser is one player. The newest tab plays, and the older one offers to take over.
+- A room closes ten minutes after it empties.
 
-**Again.** Play again keeps the same people and link. Words the room has not had yet come first.
-
-## What is real today
-
-| | Screens | Database |
-|---|---|---|
-| Create a room, settings | Works, not saved | Done |
-| Friends joining, cursors | Simulated | Joining done; cursors are not stored |
-| Your own finds | Score on this device, first finder wins | Scoring done |
-| Timer, end of game | Works on this device | Done |
-| Results | Works, from simulated finds | Done |
-| Sharing the link | Placeholder address | Room codes done |
-| Joining with a code | Window works; the lookup is simulated | Done |
+**Again.** The host starts it, and everyone goes back to the lobby. It keeps the same people and link. Words the room has not had yet come first.
 
 ## Still undecided
 
 - **Show or hide the word list.** Built with words showing. The suggestion is to keep that and add a switch in Setup that shows only word lengths.
-- **The guest's join page.** "Join a game" checks a code, but nothing asks for a nickname and picture yet, and it opens the host's sample lobby.
 - **How to play.** The menu has placeholders where the demos go.
 - **More words.** Each theme has 18, exactly one Large game, so a second game repeats words: half of them on Medium, all of them on Large. The plan is to fill the pool from the Datamuse API. Check its current terms, limits and key requirement first, and review words before they go in.
-- **The web address** and where it is hosted.
+- **The web address** and where it is hosted. What a host needs is in the README.
 - **Teams mode.**

@@ -4,6 +4,7 @@ import { SoundKit } from '../engines/sound.js';
 import Brand from '../lib/Brand.jsx';
 import JoinGame from '../lib/JoinGame.jsx';
 import SoundButton from '../lib/SoundButton.jsx';
+import { goTo } from '../lib/route.js';
 import './Home.css';
 
 const MODES = [
@@ -36,8 +37,7 @@ export default class Home extends React.Component {
     this.howRef = (el) => { this.how = el; };
     this.join = () => this.setState({ joining: true, open: false });
     this.stay = () => this.setState({ joining: false });
-    // Simulated: the sample lobby, until the live server can let a guest in
-    this.joined = (room) => { location.hash = '#/lobby?guests=' + room.guests; };
+    this.joined = (room) => goTo('/' + room.code);
     // Mouse: hover opens, leaving closes after a short grace. Touch and keyboard: the button toggles.
     this.enter = (e) => { if (e.pointerType !== 'mouse' || e.buttons) return; clearTimeout(this.closing); this.hovering = true; this.setState({ open: true }); };
     this.leave = (e) => { if (e.pointerType !== 'mouse') return; this.hovering = false; clearTimeout(this.closing); this.closing = setTimeout(() => this.setState({ open: false }), 220); };

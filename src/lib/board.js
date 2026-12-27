@@ -1,5 +1,3 @@
-import WORDS from '../data/words.json' with { type: 'json' };
-
 // Letter runs that must not appear by chance
 const AVOID = /ASS|FUC|FUK|SHIT|CUM|TIT|SEX|CUNT|COCK|DICK|FAG|NIG|SLUT|WHOR|PISS|RAPE|KKK|NAZI|ANUS|PORN/;
 
@@ -33,6 +31,3 @@ export function buildBoard(words, size, first = 7) {
     }
   }
 }
-
-/* The sample grid the prototype shows for a theme */
-export const board = (theme, size, count) => buildBoard((WORDS[theme] || WORDS.Animals).slice(0, count), size);

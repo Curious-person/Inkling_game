@@ -28,12 +28,27 @@ What was decided while designing Inkling, and why, so nobody has to explain it t
 
 **Join a game.** A window on Home, not a page. The octopus marks words in blue ink above one field for the 6-character code. The button stays off until the code is complete. The octopus shakes its head at a wrong code and hops at a right one.
 
+**Live server.** One Node server with the `ws` package, and no outside realtime service. It is the only judge and the only one that talks to the database. Open rooms live in its memory, so it runs as one copy.
+
+**Share link.** `/k7tqmz`, on whatever address the site runs. The host's address bar shows the same link. Opening it never joins anyone, because chat apps open links to make previews.
+
+**Guest screen.** A page, not a window: nickname, picture, Join game. It is skipped by anyone who already has a place in the room.
+
+**Who is who.** Each browser keeps one random secret, and the server works out the player from it. No accounts. One browser is one player, and the newest tab plays.
+
+**Being away.** A minute's grace. Then a place in the lobby is freed and an absent host is replaced, but never while nobody else is connected: the host may be in another app sending the link. During a game or results places are kept.
+
+**Cancel** closes the room for everyone. **Leave** in a game asks first and is for good.
+
+**Words you may see early.** Letters and the word list reach browsers with the countdown, so the grid opens at the same moment for everyone. Where a word is stays on the server until it is found.
+
+**Practice friends.** `npm run friends` replaces the old sample addresses such as `#/lobby?guests=7`. They play through the real server, so what they show is real.
+
 ## Still open
 
 See "Still undecided" in [GAME.md](GAME.md).
 
 ## Suggested order from here
 
-1. The live server described in `CLAUDE.md`, so friends are real and the server decides who found a word first.
-2. The guest's join page.
-3. The How to play demos, and more words per theme.
+1. Put it online: choose a host and an address.
+2. The How to play demos, and more words per theme.

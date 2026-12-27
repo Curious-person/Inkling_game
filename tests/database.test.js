@@ -2,7 +2,8 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test, { after, before, beforeEach } from 'node:test';
 import WORDS from '../src/data/words.json' with { type: 'json' };
-import { CREW } from '../src/lib/crew.js';
+import { COLORS } from '../src/lib/colors.js';
+import { cleanNickname } from '../src/lib/nickname.js';
 import { buildBoard } from '../src/lib/board.js';
 import { bundle } from '../scripts/db-bundle.js';
 import { connect, migrate } from '../scripts/db.js';
@@ -32,7 +33,7 @@ beforeEach(async () => { room = await one("select * from create_room('Sam', 'cap
 
 test('starter data matches the app', async () => {
   for (const [name, words] of Object.entries(WORDS)) assert.deepEqual((await db.query('select text from words where theme_id = $1 order by id', [name.toLowerCase()])).map((r) => r.text), words);
-  assert.deepEqual((await db.query('select hex from player_colors where slot > 0 order by slot')).map((r) => r.hex), CREW.map((c) => c.color));
+  assert.deepEqual((await db.query('select hex from player_colors order by slot')).map((r) => r.hex), COLORS);
 });
 
 test('running the migrations again changes nothing, and inkling.sql is up to date', async () => {
@@ -153,4 +154,57 @@ test('an empty room closes after ten minutes', async () => {
   await db.query("update rooms set empty_since = now() - interval '11 minutes' where id = $1", [room.room_id]);
   await db.query('select * from tidy_up()'); assert.equal(await status(), 'closed');
   await fails('room_closed', () => join('Late'));
+});
+
+const away = (id, ago = '61 seconds') => db.query('update players set is_connected = false where id = $1', [id]).then(() => db.query('update players set gone_since = now() - $2::interval where id = $1', [id, ago]));
+const release = async () => (await db.query('select release_absent() as id')).map((r) => r.id);
+const hostNow = async () => (await one('select host_id from rooms where id = $1', [room.room_id])).host_id;
+
+test('nicknames nobody can see are refused, and the browser cleans them the same way', async () => {
+  const names = ['Sam', '  Sam  ', 'S\u200bam', '\u200b\u200d', ' \u3164\u2800 ', '\u00a0', '', 'Mia\t\nLee', '\u202eSam', '\ufeffJun', 'abcdefghijklmno pq', 'Zo\u00eb 🐙', '🐙'.repeat(20), 'Jos\u00e9', '李小龍'];
+  for (const n of names) assert.equal((await one('select clean_nickname($1) as n', [n])).n, cleanNickname(n), JSON.stringify(n));
+  assert.deepEqual([cleanNickname('S\u200bam'), cleanNickname(' \u3164\u2800 '), cleanNickname('Mia\t\nLee')], ['Sam', '', 'Mia Lee']);
+  await fails('nickname_missing', () => join('\u200b\u3164 '));
+  assert.equal((await player(await join('S\u200bam', 'bun', 't-x'))).nickname, 'Sam 2');
+});
+
+test('only the host can close a room, and then nobody can join', async () => {
+  const mia = await join('Mia');
+  await fails('not_the_host', () => db.query('select close_room($1)', [mia]));
+  const g = await start();
+  await db.query('select close_room($1)', [host]);
+  assert.equal(await status(), 'closed');
+  assert.equal((await one('select end_reason from games where id = $1', [g.id])).end_reason, 'abandoned');
+  await fails('room_closed', () => join('Jun'));
+});
+
+test('lobby: someone gone for a minute loses their place, but only while somebody else is connected', async () => {
+  const mia = await join('Mia');
+  await away(mia, '59 seconds'); assert.ok(!(await release()).includes(room.room_id));
+  await away(host); await away(mia); assert.ok(!(await release()).includes(room.room_id), 'nobody is connected, so nobody is freed');
+  await db.query('select set_connected($1, true)', [mia]);
+  assert.ok((await release()).includes(room.room_id));
+  assert.ok((await player(host)).left_at); assert.equal(await hostNow(), mia);
+});
+
+test('game and results: an absent host hands over but keeps their place', async () => {
+  const mia = await join('Mia'), jun = await join('Jun'), g = await start();
+  await db.query('select set_connected($1, false)', [mia]); await away(host);
+  await release();
+  assert.equal(await hostNow(), jun, 'the longest-present player who is connected');
+  assert.equal((await player(host)).left_at, null);
+  assert.equal((await claim(g, host, g.words[0])).outcome, 'found');
+});
+
+test('starting the server marks everyone as disconnected', async () => {
+  await db.query('select reset_connections()');
+  const p = await player(host); assert.equal(p.is_connected, false); assert.ok(p.gone_since);
+  assert.ok((await one('select empty_since from rooms where id = $1', [room.room_id])).empty_since);
+  await db.query('select set_connected($1, true)', [host]);
+  assert.equal((await player(host)).gone_since, null);
+});
+
+test('no function is open to the public', async () => {
+  const open = await db.query('select p.proname from pg_proc p where p.pronamespace = current_schema()::regnamespace and (p.proacl is null or exists (select 1 from aclexplode(p.proacl) a where a.grantee = 0))');
+  assert.deepEqual(open, []);
 });

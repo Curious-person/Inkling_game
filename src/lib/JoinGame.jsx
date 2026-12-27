@@ -41,7 +41,7 @@ export default function JoinGame({ onClose, onJoined }) {
 
   useEffect(() => {
     if (phase !== 'found') return;
-    const timer = setTimeout(() => dialog.current?.close(), room.playing ? 2400 : 1500);
+    const timer = setTimeout(() => dialog.current?.close(), room.playing && !room.mine ? 2400 : 1500);
     return () => clearTimeout(timer);
   }, [phase]);
 
@@ -81,11 +81,11 @@ export default function JoinGame({ onClose, onJoined }) {
   // The code is always typed at its end, so the drawn cursor and the real one agree
   const toEnd = (e) => { const el = e.currentTarget, n = el.value.length; if (el.selectionStart === el.selectionEnd && el.selectionEnd !== n) el.setSelectionRange(n, n); };
 
-  const note = phase === 'found' ? (room.playing ? 'Found it. They have already started, so you begin at zero.' : 'Found it. Taking you to the lobby.')
+  const note = phase === 'found' ? (room.mine ? 'Found it. Taking you back to your place.' : room.playing ? 'Found it. They have already started, so you begin at zero.' : 'Found it. Next, pick a nickname and picture.')
     : phase === 'looking' ? 'Looking for your game.'
     : problem ? PROBLEMS[problem]
     : refused ? 'Codes never use 0, 1, I, L or O.' : HINT;
-  const label = phase === 'found' ? 'Joining' : phase === 'looking' ? 'Looking' : wait ? 'Try again in ' + wait : problem && ready ? 'Try again' : 'Join game';
+  const label = phase === 'found' ? 'Found' : phase === 'looking' ? 'Looking' : wait ? 'Try again in ' + wait : problem && ready ? 'Try again' : 'Join game';
 
   return (
     <dialog ref={dialog} className="join-game" aria-labelledby="join-title" onClose={() => (phase === 'found' ? onJoined(room) : onClose())} onMouseDown={(e) => { if (e.target === dialog.current) { e.preventDefault(); dialog.current.close(); } /* or the press takes focus away from "Join a game" again */ }}>

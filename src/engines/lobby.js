@@ -1,17 +1,24 @@
-/* Lobby: radar sweep, guest arrivals, live cursors and highlighter ink that fades. Needs GSAP.
-   LobbyKit.mount({ stage, radar, sweep, ink, me, color }) -> { join, leave, destroy } */
+/* Lobby: radar sweep, live cursors and highlighter ink that fades. Needs GSAP.
+   LobbyKit.mount({ stage, radar, sweep, ink, me, color, cursor }) -> { join, center, leave, hear, destroy }
+   Everyone's screen has another size, so places are sent relative to the radar: 0, 0 is its center and 1 its edge.
+   cursor is live.cursor('lobby') and is told what you do; hear(message) is told what somebody else does. */
 import { gsap } from 'gsap';
+import { follow } from './follow.js';
 
 const HOLD = 5, FADE = 1, NIB = 26;
-function mount({ stage, radar, sweep, ink, me, color }) {
+function mount({ stage, radar, sweep, ink, me, color, cursor: tell }) {
   const ctx = ink.getContext('2d'), calm = matchMedia('(prefers-reduced-motion: reduce)'), small = matchMedia('(max-width: 640px)');
   const guests = new Map();
-  let strokes = [], W = 0, H = 0, live = null, dead = false, dirty = true, angle = 0, spin = null;
+  let strokes = [], W = 0, H = 0, live = null, dirty = true, angle = 0, spin = null;
 
   /* Positions are in stage pixels, whatever zoom the page is shown at */
   const zoom = () => stage.getBoundingClientRect().width / stage.offsetWidth || 1;
   const local = r => { const s = stage.getBoundingClientRect(), k = zoom(); return { x: (r.left - s.left) / k, y: (r.top - s.top) / k, w: r.width / k, h: r.height / k }; };
-  const dish = () => { const b = local(radar.getBoundingClientRect()); return { x: b.x + b.w / 2, y: b.y + b.h / 2, r: b.w / 2 }; };
+  // Measured once a frame, because every cursor needs it
+  let disc = { x: 0, y: 0, r: 1 };
+  const look = () => { const b = local(radar.getBoundingClientRect()); disc = { x: b.x + b.w / 2, y: b.y + b.h / 2, r: b.w / 2 || 1 }; };
+  const dish = () => disc;
+  const toStage = p => ({ x: disc.x + p.x * disc.r, y: disc.y + p.y * disc.r }), toRadar = p => ({ x: (p.x - disc.x) / disc.r, y: (p.y - disc.y) / disc.r });
   function size() {
     W = stage.offsetWidth; H = stage.offsetHeight;
     const d = Math.min(window.devicePixelRatio || 1, 2);
@@ -82,89 +89,66 @@ function mount({ stage, radar, sweep, ink, me, color }) {
     } });
   }
 
-  /* Simulated guests, until real players are connected. They keep to a ring around the host, spread away from each other */
-  const ring = d => { const max = Math.max(.6, Math.min(.84, (d.r - (small.matches ? 48 : 70)) / d.r)); return { min: small.matches ? .46 : .4, max }; };
-  const inside = (d, p) => { const r = Math.hypot(p.x - d.x, p.y - d.y) / d.r, b = ring(d); return r >= b.min && r <= b.max; };
-  const around = (d, p) => Math.atan2(p.y - d.y, p.x - d.x), short = v => Math.atan2(Math.sin(v), Math.cos(v));
-  // How much room is left, as an angle, between a sweep from a0 by `by` and everyone else's place and destination
-  function room(g, d, a0, by) {
-    let least = Math.PI;
-    guests.forEach(o => { if (o === g) return; for (const p of [o.rig.pos, o.goal]) { const t = short(around(d, p) - a0 - by / 2); least = Math.min(least, Math.abs(t) - Math.abs(by) / 2); } });
-    return least;
-  }
-  const gap = () => small.matches ? .4 : .34;
-  function somewhere(g, from) {
-    const d = dish(), b = ring(d), fits = [], spot = a => { const rr = d.r * (b.min + Math.random() * (b.max - b.min)); return { x: d.x + Math.cos(a) * rr, y: d.y + Math.sin(a) * rr, a, r: rr }; };
-    let best = Math.random() * 7, most = -9;
-    for (let i = 0; i < 24; i++) {
-      const a = Math.random() * Math.PI * 2, free = from ? room(g, d, around(d, from), short(a - around(d, from))) : room(g, d, a, 0);
-      if (free > most) { most = free; best = a; }
-      if (free > gap()) fits.push(a);
-    }
-    // Arriving: the widest gap. Moving: any clear spot, or just in and out when boxed in
-    return spot(!from ? best : fits.length ? fits[0] : around(d, from));
-  }
-  function wander(g) {
-    if (g.gone || dead) return;
-    const from = { ...g.rig.pos }, d = dish(), len = d.r * (.32 + Math.random() * .2);
-    const way = g.turns++ % 2 ? null : Array.from({ length: 10 }, () => Math.random() * Math.PI * 2).find(a => room(g, d, around(d, from), short(around(d, { x: from.x + Math.cos(a) * len, y: from.y + Math.sin(a) * len }) - around(d, from))) > gap() && [.35, .7, 1].every(u => inside(d, { x: from.x + Math.cos(a) * len * u, y: from.y + Math.sin(a) * len * u })));
-    if (way != null) {
-      // A quick wavy swipe, the way people test a marker
-      const c = Math.cos(way), n = Math.sin(way), wave = Math.min(20, len * .13), t = { u: 0 }, s = begin(g.color, from);
-      g.stroke = s; g.goal = { x: from.x + c * len, y: from.y + n * len };
-      g.move = gsap.to(t, { u: 1, duration: .9 + Math.random() * .5, ease: 'sine.inOut', onUpdate() {
-        const o = Math.sin(t.u * Math.PI * 2) * wave, p = { x: from.x + c * len * t.u - n * o, y: from.y + n * len * t.u + c * o };
-        put(g.rig, p); extend(s, p);
-      }, onComplete() { lift(s); g.stroke = null; g.wait = gsap.delayedCall(.5 + Math.random(), wander, [g]); } });
-    } else {
-      // Travel around the center, never across the host's picture
-      const to = g.goal = somewhere(g, from), a0 = Math.atan2(from.y - d.y, from.x - d.x), turnBy = Math.atan2(Math.sin(to.a - a0), Math.cos(to.a - a0)), t = { a: a0, r: Math.hypot(from.x - d.x, from.y - d.y) };
-      g.move = gsap.to(t, { a: a0 + turnBy, r: to.r, duration: 1.2 + Math.abs(turnBy) * .5, ease: 'power2.inOut', onUpdate() { const e = dish(); put(g.rig, { x: e.x + Math.cos(t.a) * t.r, y: e.y + Math.sin(t.a) * t.r }); }, onComplete() { g.wait = gsap.delayedCall(.4 + Math.random() * 1.1, wander, [g]); } });
-    }
-  }
-  function join(id, { cursor, color: c }) {
+  /* Other people. Until someone moves, their picture rests on a ring around the host, each on a side of their own.
+     Someone on a phone has no cursor to show, so that is also where they stay. The host has the middle already */
+  const REST = .66, PLACES = 8;
+  const rest = i => { const a = (-60 + i * 360 / PLACES * 3) * Math.PI / 180; return { x: Math.cos(a) * REST, y: Math.sin(a) * REST }; };
+  const seen = (g, on) => { if (g.seen === on) return; g.seen = on; gsap.killTweensOf(g.rig.el, 'opacity,scale'); if (calm.matches) gsap.set(g.rig.el, { opacity: on ? 1 : 0, scale: 1 }); else if (on) gsap.fromTo(g.rig.el, { scale: 0, opacity: 0 }, { scale: 1, opacity: 1, duration: .6, ease: 'back.out(2)', onComplete: () => ripple(g) }); else gsap.to(g.rig.el, { opacity: 0, duration: .2 }); };
+  // A wide screen reaches further than a narrow one, so a cursor stops at the edge of yours
+  const settle = g => { const p = toStage(g.at); put(g.rig, { x: Math.min(W - 8, Math.max(8, p.x)), y: Math.min(H - 8, Math.max(8, p.y)) }); };
+  function join(id, { cursor, color: c, place, center }) {
     if (guests.has(id) || !cursor) return;
-    const g = { color: c, turns: Math.floor(Math.random() * 2), rig: rig(cursor) };
-    g.goal = somewhere(g); put(g.rig, { x: g.goal.x, y: g.goal.y }); pose(g.rig); guests.set(id, g);
-    if (calm.matches) { gsap.set(cursor, { opacity: 1, scale: 1 }); return; }
-    gsap.fromTo(cursor, { scale: 0, opacity: 0 }, { scale: 1, opacity: 1, duration: .6, ease: 'back.out(2)', onComplete() { ripple(g); g.wait = gsap.delayedCall(.5, wander, [g]); } });
+    const g = { color: c, rig: rig(cursor), at: rest(place), place, center, moved: false, seen: null, stroke: null };
+    const trace = () => { if (g.stroke) extend(g.stroke, toStage(g.at)); };
+    g.path = follow(q => {
+      g.at = { x: q.x, y: q.y };
+      if (q.ink === 'start') { if (g.stroke) lift(g.stroke); g.stroke = begin(g.color, toStage(g.at)); } else trace();
+      if (q.ink === 'end' && g.stroke) { lift(g.stroke); g.stroke = null; }
+    }, (x, y) => { g.at = { x, y }; trace(); });
+    guests.set(id, g); look(); settle(g); pose(g.rig); seen(g, !center);
+  }
+  /* Somebody became the host, or stopped being it */
+  function center(id, on) { const g = guests.get(id); if (!g || g.center === on) return; g.center = on; if (on) seen(g, false); else { if (!g.moved) g.at = rest(g.place); seen(g, true); } }
+  function hear(m) {
+    const g = guests.get(m.id); if (!g) return;
+    if (m.off) { g.path.finish(); if (g.stroke) { lift(g.stroke); g.stroke = null; } if (g.center) seen(g, false); return; }
+    if (m.in !== 'lobby') return;
+    g.moved = true; seen(g, true);
+    g.path.push(m.pts.map(([x, y], i) => ({ x, y, ink: m.ink === 'start' && i ? 'on' : m.ink === 'end' && i < m.pts.length - 1 ? 'on' : m.ink })), calm.matches);
   }
   function leave(id) {
     const g = guests.get(id); if (!g) return;
-    g.gone = true; g.move?.kill(); g.wait?.kill(); g.rig.swing.tween.kill(); rigs.delete(g.rig); if (g.stroke) lift(g.stroke); gsap.killTweensOf(g.rig.el); guests.delete(id);
+    g.rig.swing.tween.kill(); rigs.delete(g.rig); if (g.stroke) lift(g.stroke); gsap.killTweensOf(g.rig.el); guests.delete(id);
   }
 
-  /* The host's own pointer: press and drag anywhere that is not a control */
+  /* Your own pointer: press and drag anywhere that is not a control */
   const at = e => { const s = stage.getBoundingClientRect(), k = zoom(); return { x: (e.clientX - s.left) / k, y: (e.clientY - s.top) / k }; };
   const control = e => e.target.closest?.('a,button,input,[data-ui]');
   const mine = rig(me);
   const show = on => gsap.to(me, { opacity: on ? 1 : 0, scale: on ? 1 : .6, duration: .18, overwrite: 'auto' });
+  const say = (p, ink) => { const q = toRadar(p); tell.move(q.x, q.y, ink && { ink }); };
   const down = e => {
     if (e.button || control(e)) return;
     try { stage.setPointerCapture(e.pointerId); } catch {}
-    const p = at(e); live = { id: e.pointerId, s: begin(color(), p) }; put(mine, p); show(true); e.preventDefault();
+    const p = at(e); live = { id: e.pointerId, s: begin(color(), p) }; put(mine, p); show(true); say(p, 'start'); e.preventDefault();
   };
   const move = e => {
     const p = at(e); put(mine, p);
-    if (live && live.id === e.pointerId) { const more = e.getCoalescedEvents?.() || []; (more.length ? more : [e]).forEach(q => extend(live.s, at(q))); }
-    else if (e.pointerType === 'mouse') show(!control(e));
+    if (live && live.id === e.pointerId) { const more = e.getCoalescedEvents?.() || []; (more.length ? more : [e]).forEach(q => { extend(live.s, at(q)); say(at(q), 'on'); }); }
+    else if (e.pointerType === 'mouse') { const on = !control(e); show(on); if (on) say(p); }
   };
-  const up = e => { if (live && live.id === e.pointerId) { lift(live.s); live = null; if (e.pointerType !== 'mouse') show(false); } };
-  const out = () => { if (!live) show(false); };
+  const up = e => { if (live && live.id === e.pointerId) { lift(live.s); live = null; say(at(e), 'end'); if (e.pointerType !== 'mouse') { show(false); tell.off(); } } };
+  const out = () => { if (!live) { show(false); tell.off(); } };
   const evs = { pointerdown: down, pointermove: move, pointerup: up, pointercancel: up, pointerleave: out };
   Object.entries(evs).forEach(([k, f]) => stage.addEventListener(k, f));
 
-  const calmer = () => {
-    turn();
-    for (const g of guests.values()) { g.move?.kill(); g.wait?.kill(); if (g.stroke) { lift(g.stroke); g.stroke = null; } if (!calm.matches) wander(g); }
-  };
-  calm.addEventListener('change', calmer);
-  const ro = new ResizeObserver(() => { size(); if (calm.matches) guests.forEach(g => { g.goal = somewhere(g); put(g.rig, { x: g.goal.x, y: g.goal.y }); }); });
-  const frame = () => { rigs.forEach(pose); paint(); };
-  ro.observe(stage); size(); turn(); gsap.ticker.add(frame);
+  calm.addEventListener('change', turn);
+  const ro = new ResizeObserver(size);
+  const frame = () => { look(); guests.forEach(g => { g.path.step(); settle(g); }); rigs.forEach(pose); paint(); };
+  ro.observe(stage); size(); look(); turn(); gsap.ticker.add(frame);
   return {
-    join, leave,
-    destroy() { dead = true; spin?.kill(); [...guests.keys()].forEach(leave); gsap.killTweensOf(strokes); mine.swing.tween.kill(); gsap.ticker.remove(frame); ro.disconnect(); calm.removeEventListener('change', calmer); Object.entries(evs).forEach(([k, f]) => stage.removeEventListener(k, f)); },
+    join, center, leave, hear,
+    destroy() { spin?.kill(); [...guests.keys()].forEach(leave); gsap.killTweensOf(strokes); mine.swing.tween.kill(); gsap.ticker.remove(frame); ro.disconnect(); calm.removeEventListener('change', turn); Object.entries(evs).forEach(([k, f]) => stage.removeEventListener(k, f)); },
   };
 }
 export const LobbyKit = { mount };

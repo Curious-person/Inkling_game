@@ -1,0 +1,14 @@
+/* What lies over every screen in a room: short messages, and "Reconnecting" */
+@keyframes room-in{from{opacity:0;transform:translateY(-10px)}}
+@keyframes room-late{from,to{opacity:0}}
+@keyframes room-pulse{50%{opacity:.25}}
+.screen-room {
+  .room-note{position:fixed;z-index:50;top:72px;left:12px;right:12px;display:flex;justify-content:center;pointer-events:none;font-family:Manrope,'Helvetica Neue',sans-serif}
+  /* In a game it lies over the header, never over the letters */
+  &:has(.screen-game) .room-note{top:8px}
+  .room-note span{display:flex;align-items:center;gap:10px;max-width:460px;padding:11px 20px 12px;border-radius:24px;background:#151515;color:#fff;font-size:15px;font-weight:600;line-height:1.35;text-align:center;text-wrap:balance;overflow-wrap:anywhere;box-shadow:0 10px 26px rgba(21,21,21,.24);animation:room-in .35s cubic-bezier(.2,.8,.3,1)}
+  .room-note i{flex:none;width:18px;height:9px;border-radius:2px;background:#d92818;transform:skewX(-12deg);animation:room-pulse 1.2s infinite}
+  /* Only shows when connecting takes a moment */
+  .room-wait{min-height:100vh;display:grid;place-items:center;padding:20px;box-sizing:border-box;background:#fff;color:#151515;font:500 17px/1.5 Manrope,'Helvetica Neue',sans-serif;text-align:center;animation:room-late .7s}
+  @media (prefers-reduced-motion:reduce){.room-note span,.room-note i{animation:none}}
+}

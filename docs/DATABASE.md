@@ -1,12 +1,12 @@
 # Database
 
-Postgres 15 or newer. It runs three ways from the same files:
+Postgres 15 or newer. The live server applies new migrations when it starts. It runs three ways from the same files:
 
 - **On your computer, no setup:** `npm run db:setup` uses PGlite, a real Postgres inside Node, and saves to `.data/`. Only one program can have it open at a time.
-- **Your own server:** put `DATABASE_URL` in `.env` and run `npm run db:setup`.
+- **Your own server:** put `DATABASE_URL` in `.env` and start the server or run `npm run db:setup`.
 - **By hand:** run `database/inkling.sql` on an empty database.
 
-`database/migrations/` is the source: `001_tables.sql`, `002_rules.sql`, `003_starter_data.sql`. `inkling.sql` is all three joined together by `npm run db:bundle`.
+`database/migrations/` is the source: `001_tables.sql`, `002_rules.sql`, `003_starter_data.sql`, `004_live_server.sql`. `inkling.sql` is all of them joined together by `npm run db:bundle`.
 
 ## Tables
 
@@ -24,7 +24,7 @@ grid_sizes   avatars   player_colors
 | `grid_sizes` | Small, Medium, Large with their word counts |
 | `avatars`, `player_colors` | The eight pictures, and the colors in joining order |
 | `rooms` | Link code, status (`lobby`, `playing`, `results`, `closed`), settings, host |
-| `players` | One row per person per room: nickname, picture, color, connected or not |
+| `players` | One row per person per room: nickname, picture, color, connected or not, and since when they are gone |
 | `games` | One row per round: the letters, start and end time, how it ended |
 | `game_players` | Who took part, as they looked then |
 | `game_words` | Where each word is hidden, who found it and when |
@@ -53,6 +53,11 @@ There is no score column. Scores are counted from `game_words`, so they can neve
 | `start_game(host, letters, words, countdown)` | Checks the grid, then starts |
 | `claim_word(game, player, from_row, from_col, to_row, to_col)` | Someone marked these letters |
 | `play_again(host)` | Back to the lobby |
+| `close_room(host)` | The host cancels: closed for everyone |
+| `clean_nickname(nickname)` | Drops what nobody can see. `src/lib/nickname.js` does the same in the browser |
+| `find_player(room, token)` | The player this browser already is in a room |
+| `release_absent(after)` | After a minute: frees places in lobbies and hands over absent hosts. Gives back the rooms that changed. Run it every few seconds |
+| `reset_connections()` | Marks everyone as disconnected. Run it once when the server starts |
 | `tidy_up()` | Ends games that ran out of time and closes empty rooms. Run it every few seconds |
 
 Rows and columns count from 0. `time_limit` is 180, 300 or 600 seconds. Themes are lower case (`animals`), grids are `s`, `m`, `l`, and modes are `race`, `coop`.

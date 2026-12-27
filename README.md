@@ -2,7 +2,7 @@
 
 A word search you play live with friends. Pick a theme, share the link, and hunt for words on the same grid.
 
-**Where it stands:** all five screens run and link together, and the database holds the real game rules with tests. They are **not connected yet**. The friends you see are simulated, and nothing you do on a screen is saved. The missing piece is a live server between the two; [CLAUDE.md](CLAUDE.md) says how it should fit.
+Create a game, send the link, and up to 8 people play live on any device with a browser. No accounts.
 
 ## Start it
 
@@ -13,42 +13,41 @@ npm install
 npm run dev
 ```
 
-Open the address it prints, usually http://localhost:5173.
+Open the address it prints, usually http://localhost:5173. It starts the site, the live server and a database in the `.data` folder, all at once.
 
-## Look around
+## Play with someone
 
-| Screen | Address | Try |
-|---|---|---|
-| Home | `#/` | Drag the pen over the name |
-| Setup | `#/setup` | Five steps, then Create game |
-| Lobby | `#/lobby` | Friends arrive after a few seconds, then Continue |
-| Game | `#/game` | Drag across the letters |
-| Results | `#/results` | Badge first, leaderboard after 5 seconds |
+**On this computer.** Create a game in a normal window, then open its link in a private window. Two normal windows count as the same person.
 
-To jump to a state, add it to the address:
+**With a phone on your Wi-Fi.** When it starts, the server also prints a "Same Wi-Fi" address, such as http://192.168.0.20:5173. Open that address on your computer too, so the share link works for others, and create the game there. If the phone cannot reach it, allow Node.js through your computer's firewall for private networks.
 
-- `#/lobby?guests=7` shows a full room, and `#/lobby?afterOneMinute=yes` shows the Cancel button.
-- `#/game?guests=7`, or `#/game?timeLeft=last 30 seconds`.
-- `#/results?winner=a guest`. The others are `a tie`, `co-op team` and `co-op, time ran out`.
+**With practice friends.** They join your room, wave their cursors about and find words:
+
+```
+npm run friends -- k7tqmz 3              3 friends in room k7tqmz (1 to 7)
+npm run friends -- k7tqmz 7 --every 2    a word every 2 seconds
+npm run friends -- k7tqmz 3 --every 0    they only look around
+```
 
 ## The database
 
-No setup or account needed. This makes a real Postgres database in the `.data` folder:
+No setup or account needed: `npm run dev` makes a real Postgres database in the `.data` folder. Only one program can use it at a time, so stop the server before `npm run db:setup`.
 
 ```
-npm run db:setup    create it, with 8 themes and 144 words
+npm run db:setup    create or update it without starting the server
 npm run db:demo     play one sample game through the rules and print the score
-npm test            check the word grids and every game rule
+npm test            check the grids, every game rule and the live server
 ```
 
-To use your own Postgres 15 or newer, such as Supabase, copy `.env.example` to `.env`, fill in `DATABASE_URL`, and run `npm run db:setup` again. Or paste [database/inkling.sql](database/inkling.sql) into its SQL editor. Do one or the other, not both.
+To use your own Postgres 15 or newer, such as Supabase, copy `.env.example` to `.env`, fill in `DATABASE_URL`, and start the server. Or paste [database/inkling.sql](database/inkling.sql) into its SQL editor. Do one or the other, not both.
 
 ## What is in here
 
 ```
-src/            the app: screens, animation engines, shared data
+src/            the app: screens, animation engines, shared code
+server/         the live server: site, API and live connection
 database/       tables, rules and starter words, as SQL
-tests/          checks for the grids and the rules
+tests/          checks for the grids, the rules and the server
 docs/           design readme, game rules, database guide
 design/         the original design canvas
 CLAUDE.md       what Claude Code needs to know to continue
@@ -60,7 +59,21 @@ CLAUDE.md       what Claude Code needs to know to continue
 
 ## Put it online
 
-`npm run build` writes a plain website to `dist/` that any static host can serve. It will be the prototype, with simulated friends, until the live server exists.
+It needs a host that keeps one Node server running and supports WebSockets. A static host is not enough.
+
+```
+npm ci && npm run build     once, when it is deployed
+npm start                   keeps running
+```
+
+| Setting | For |
+|---|---|
+| `PORT` | The port to listen on. Most hosts set it |
+| `DATABASE_URL` | A Postgres database. Without it, rooms are kept in `.data/`, which needs a disk that survives a restart |
+| `TRUST_PROXY=1` | Set it when the host puts a proxy in front, as most do, so the limit on guessing codes counts visitors and not the proxy |
+| `SITE_URL` | The public address. Only needed if the host changes the `Host` header |
+
+Run exactly one copy: open rooms live in its memory. A restart is fine, because everyone reconnects and carries on.
 
 ## Licenses
 

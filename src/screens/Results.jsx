@@ -1,46 +1,40 @@
 import React from 'react';
 import { gsap } from 'gsap';
 import { AVATARS } from '../lib/avatars.js';
-import { CREW } from '../lib/crew.js';
+import { COLORS, RED } from '../lib/colors.js';
 import { ResultsKit } from '../engines/results.js';
 import { SoundKit } from '../engines/sound.js';
+import { listNames, settingsText } from '../lib/settings.js';
 import Brand from '../lib/Brand.jsx';
 import SoundButton from '../lib/SoundButton.jsx';
 import './Results.css';
 
 const HOLD = 5; // seconds on the champion before the leaderboard
-// Sample results for looking at this page by itself: who found each word, null for a word nobody found
-const WORDS = ['TIGER', 'PANDA', 'HORSE', 'GIRAFFE', 'MONKEY', 'OTTER', 'CAMEL', 'RABBIT', 'ZEBRA', 'FALCON', 'KOALA', 'LIZARD'];
-const SAMPLE = { you: ['me', 'me', 'me', 'me', 'me', 0, 0, 0, 1, 1, 2, null], 'a guest': [0, 0, 0, 0, 0, 'me', 'me', 'me', 1, 1, 2, null], 'a tie': ['me', 'me', 'me', 'me', 1, 0, 0, 0, 0, 1, 2, null], 'co-op team': ['me', 'me', 'me', 0, 0, 1, 1, 2, 3, 'me', 0, 1], 'co-op, time ran out': ['me', 'me', 'me', 0, 0, 1, 1, 2, 3, null, null, null] };
+/* How a game ended, from your side. room.game holds the finished game; the server says who won, by player id.
+   early: the page was opened on this result, so go straight to the leaderboard. */
 export default class Results extends React.Component {
   constructor(props) {
     super(props);
     for (const k of ['stage', 'champ', 'board', 'ink', 'wait']) this[k + 'Ref'] = (el) => { this[k + 'El'] = el; };
     this.skip = () => this.advance();
-    this.again = () => this.props.onAgain && this.props.onAgain();
+    this.again = () => this.props.live.playAgain();
     this.state = { step: this.opening() };
   }
   // Co-op has no ranking: it ends on one screen, a win or a loss for the whole team
-  coop() { return this.rules().startsWith('Co-op'); }
-  rules() { return this.props.settings || ((this.props.winner || '').startsWith('co-op') ? 'Co-op' : 'Race') + ', Animals, 12 × 12, 5 minutes'; }
-  opening() { if (this.coop()) return 'champ'; return this.props.show === 'leaderboard only' ? 'board' : 'champ'; }
+  coop() { return this.props.room.game.mode === 'coop'; }
+  opening() { return !this.coop() && this.props.early ? 'board' : 'champ'; }
   calm() { return !gsap || matchMedia('(prefers-reduced-motion: reduce)').matches; }
-  async componentDidMount() {
-    if (!this.gone) { this.ready = true; this.play(); }
-  }
+  componentDidMount() { this.play(); }
   componentWillUnmount() { this.gone = true; this.halt(); }
-  componentDidUpdate(prev) {
-    if (prev && this.ready && ['winner', 'show', 'guests'].some((k) => prev[k] !== this.props[k])) { this.halt(); this.setState({ step: this.opening() }, () => this.play()); }
-  }
   halt() { clearTimeout(this.timer); clearTimeout(this.burst); ['confetti', 'win', 'loss'].forEach(SoundKit.stop); if (this.ctx) this.ctx.revert(); this.ctx = null; if (this.party) this.party(); this.party = null; this.moving = false; }
   play() {
     if (this.gone) return;
     // The cheer or the sad horn comes first, then the music drifts back in
     SoundKit.music('menu', this.state.step === 'board' ? 0 : 3.6);
     if (this.state.step === 'board') { this.enterBoard(null); return; }
-    const g = gsap, stay = this.coop() || this.props.show === 'champion only';
-    const won = this.tally().won, sounds = won ? ['win'] : ['loss'];
-    if (won && !this.calm()) sounds.push('confetti');
+    const g = gsap, stay = this.coop();
+    const won = this.tally().won, sounds = this.props.early ? [] : won ? ['win'] : ['loss'];
+    if (sounds.length && won && !this.calm()) sounds.push('confetti');
     // The same beat as the confetti, just as the badge lands
     this.burst = setTimeout(() => { if (this.gone) return; sounds.forEach(SoundKit.play); if (won && !this.calm()) this.throw(); }, 550);
     if (!stay) this.timer = setTimeout(() => this.advance(), HOLD * 1000);
@@ -61,7 +55,7 @@ export default class Results extends React.Component {
   throw() {
     if (!this.champEl) return;
     const s = this.stageEl.getBoundingClientRect(), b = this.champEl.querySelector('[data-badge]').getBoundingClientRect(), k = s.width / this.stageEl.offsetWidth || 1;
-    this.party = ResultsKit.confetti(this.inkEl, { x: (b.left + b.width / 2 - s.left) / k, y: (b.top + b.height / 2 - s.top) / k }, [this.props.red ?? '#d92818', ...CREW.map((c) => c.color)]);
+    this.party = ResultsKit.confetti(this.inkEl, { x: (b.left + b.width / 2 - s.left) / k, y: (b.top + b.height / 2 - s.top) / k }, COLORS);
   }
   // The winner's picture travels from the badge to first place, so both screens read as one move
   advance() {
@@ -93,28 +87,27 @@ export default class Results extends React.Component {
     }, this.boardEl);
   }
   tally() {
-    const n = Math.min(7, parseInt(this.props.guests ?? 4, 10) || 0), crew = CREW.slice(0, n), coop = this.coop();
-    // A finished game passes [word, finder] pairs; by itself the page uses the sample
-    const pairs = this.props.result ? JSON.parse(this.props.result) : (SAMPLE[this.props.winner] || SAMPLE.you).map((w, i) => [WORDS[i], w === null ? null : w === 'me' ? 'me' : coop && w !== null && n ? crew[w % n].id : crew[w] ? crew[w].id : null]);
-    const of = (id) => pairs.filter((p) => p[1] === id).map((p) => p[0]);
-    const all = [{ id: 'me', name: this.props.host || 'Sam', avatar: this.props.avatar || 'cap', color: this.props.red ?? '#d92818' }, ...crew].map((p, i) => ({ ...p, i, found: of(p.id) })).sort((a, b) => b.found.length - a.found.length || a.i - b.i);
+    const { room } = this.props, { words, players, over } = room.game, coop = this.coop(), present = new Set(room.people.map((p) => p.id));
+    const of = (id) => words.filter((w) => w.by === id).map((w) => w.text);
+    // Somebody who left counts only with the words they found
+    const all = players.map((p, i) => ({ ...p, i, me: p.id === room.you, found: of(p.id) })).filter((p) => p.found.length || present.has(p.id)).sort((a, b) => b.found.length - a.found.length || a.i - b.i);
     all.forEach((p) => { p.place = 1 + all.findIndex((o) => o.found.length === p.found.length); });
-    const missed = of(null), champs = coop ? [...all].sort((a, b) => a.i - b.i) : all.filter((p) => p.place === 1 && p.found.length);
-    return { pairs, all, champs, missed, coop, won: coop ? !missed.length : champs.some((p) => p.id === 'me') };
+    const missed = of(undefined), champs = coop ? [...all].sort((a, b) => a.i - b.i) : all.filter((p) => over.winners.includes(p.id));
+    return { total: words.length, all, champs, missed, coop, won: coop ? !missed.length : champs.some((p) => p.me) };
   }
   renderVals() {
-    const s = this.state, t = this.tally(), mine = this.props.avatar || 'cap', src = (p) => AVATARS[p.id !== 'me' && p.avatar === mine ? 'cap' : p.avatar], words = (n) => n + (n === 1 ? ' word' : ' words');
-    const names = t.champs.map((p) => p.id === 'me' ? 'You' : p.name), list = names.length > 2 ? names.slice(0, -1).join(', ') + ' and ' + names.at(-1) : names.join(' and ');
-    const lead = t.champs[0] || t.all[0], lost = t.coop && !t.won, color = lost ? '#8a8a8a' : t.coop ? (this.props.red ?? '#d92818') : lead.color, mix = (a, to) => 'color-mix(in srgb, ' + color + ' ' + a + '%, ' + to + ')', got = t.champs.flatMap((p) => p.found.map((text) => ({ text, color: p.color, ink: p.id === 'me' ? '#ffffff' : '#151515' })));
-    const total = t.pairs.length, top = lead.found.length, next = t.all.find((p) => p.place > 1), longest = got.reduce((a, w) => w.text.length > a.length ? w.text : a, '');
-    const gap = next ? top - next.found.length : 0, who = (p) => p.id === 'me' ? 'you' : p.name;
+    const s = this.state, { room, live } = this.props, t = this.tally(), src = (p) => AVATARS[p.avatar], words = (n) => n + (n === 1 ? ' word' : ' words');
+    const champs = [...t.champs].sort((a, b) => b.me - a.me), names = champs.map((p) => p.me ? 'You' : p.name), won = t.won || names.length > 1 ? (t.won ? ' won' : ' have won') : ' has won';
+    const lead = t.champs[0] || t.all[0], lost = t.coop && !t.won, color = lost ? '#8a8a8a' : t.coop ? RED : lead.color, mix = (a, to) => 'color-mix(in srgb, ' + color + ' ' + a + '%, ' + to + ')', got = t.champs.flatMap((p) => p.found.map((text) => ({ text, color: p.color, ink: p.ink })));
+    const total = t.total, top = lead.found.length, next = t.all.find((p) => p.place > 1), longest = got.reduce((a, w) => w.text.length > a.length ? w.text : a, '');
+    const gap = next ? top - next.found.length : 0, who = (p) => p.me ? 'you' : p.name;
     const facts = [{ big: longest || 'None', small: 'Longest word' }, lost ? { big: words(t.missed.length) + ' left', small: t.missed.length < 4 ? t.missed.join(', ') : t.missed.slice(0, 3).join(', ') + ' and ' + (t.missed.length - 3) + ' more' } : t.coop ? { big: t.all.length + ' players', small: 'One team' } : t.champs.length > 1 ? { big: words(top) + ' each', small: 'Shared first place' } : { big: words(gap) + ' ahead', small: next ? 'Of ' + who(next) : 'Of everyone' }];
-    const three = t.all.slice(0, 3), seat = (p) => ({ id: p.id, name: p.id === 'me' ? p.name + ' (you)' : p.name, src: src(p), color: p.color, place: p.place, said: words(p.found.length), list: p.found.join(', ') });
+    const three = t.all.slice(0, 3), seat = (p) => ({ id: p.id, name: p.me ? p.name + ' (you)' : p.name, src: src(p), color: p.color, place: p.place, said: words(p.found.length), list: p.found.join(', ') });
     const out = {}, many = t.champs.length;
     for (const k of ['stage', 'champ', 'board', 'ink', 'wait']) out[k + 'Ref'] = this[k + 'Ref'];
-    return { ...out, first: s.step === 'champ', second: s.step === 'board', skip: this.skip, again: this.again, inFlow: !!this.props.onAgain, alone: !this.props.onAgain,
-      about: this.rules().split(', ').slice(0, 3).join(', '), soft: s.step === 'board' ? '#4a4a4a' : '#636363',
-      title: t.coop ? (lost ? 'Time ran out' : 'Your team won') : many ? list + ' won' : 'Nobody scored',
+    return { ...out, first: s.step === 'champ', second: s.step === 'board', skip: this.skip, again: this.again, isHost: live.isHost, leave: this.props.onLeave, waiting: 'Waiting for ' + (live.host?.name ?? 'the host') + ' to play again',
+      about: settingsText(room.settings), soft: s.step === 'board' ? '#4a4a4a' : '#636363',
+      title: t.coop ? (lost ? 'Time ran out' : 'Your team won') : many ? listNames(names) + won : 'Nobody scored',
       score: t.coop ? total - t.missed.length : top, scoreOf: (t.coop ? 'of ' + total + ' words found together' + (lost && t.missed.length < 4 ? '. So close!' : '') : 'of ' + total + ' words found' + (many > 1 ? ' each' : '')),
       champs: t.champs.map((p) => ({ id: p.id, src: src(p), color: p.color, size: many > 4 ? 0.26 : many > 2 ? 0.34 : 0.44, tuck: many > 1 ? '-3px' : '0' })), words: got, facts,
       solo: !t.coop, team: t.coop, rays: lost ? 'hidden' : 'visible',
@@ -182,13 +175,11 @@ export default class Results extends React.Component {
             ) : null}
             {v.team ? (
               <div data-in="true" style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: '10px', marginTop: '22px' }}>
-                <a href="#/" style={{ display: 'flex', alignItems: 'center', boxSizing: 'border-box', minHeight: '56px', padding: '0 26px', border: '1px solid #cfcfcf', borderRadius: '28px', background: '#ffffff', color: '#151515', fontSize: '17px', fontWeight: 600, textDecoration: 'none' }}>Leave</a>
-                {v.inFlow ? (
+                <button type="button" onClick={v.leave} style={{ display: 'flex', alignItems: 'center', boxSizing: 'border-box', minHeight: '56px', padding: '0 26px', border: '1px solid #cfcfcf', borderRadius: '28px', background: '#ffffff', color: '#151515', fontSize: '17px', fontWeight: 600, fontFamily: 'inherit' }}>Leave</button>
+                {v.isHost ? (
                   <button type="button" onClick={v.again} style={{ minHeight: '56px', padding: '0 30px', border: 0, borderRadius: '28px', background: '#151515', color: '#ffffff', fontFamily: 'inherit', fontSize: '17px', fontWeight: 700 }}>Play again</button>
                 ) : null}
-                {v.alone ? (
-                  <a href="#/lobby" style={{ display: 'flex', alignItems: 'center', minHeight: '56px', padding: '0 30px', borderRadius: '28px', background: '#151515', color: '#ffffff', fontSize: '17px', fontWeight: 700, textDecoration: 'none' }}>Play again</a>
-                ) : null}
+                {v.isHost ? null : <p role="status" style={{ flexBasis: '100%', margin: '4px 0 0', fontSize: '16px', fontWeight: 600, textAlign: 'center' }}>{v.waiting}</p>}
               </div>
             ) : null}
           </section>
@@ -227,20 +218,17 @@ export default class Results extends React.Component {
                 <p data-rise="true" style={{ margin: '8px 0 0', fontSize: '16px', lineHeight: 1.5, fontWeight: 500, color: '#636363', textAlign: 'center' }}>Nobody found <strong style={{ color: '#151515', fontWeight: 700, letterSpacing: '0.04em' }}>{v.missed}</strong></p>
               ) : null}
               <div data-rise="true" style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: '10px', marginTop: '16px' }}>
-                <a href="#/" style={{ display: 'flex', alignItems: 'center', boxSizing: 'border-box', minHeight: '56px', padding: '0 26px', border: '1px solid #cfcfcf', borderRadius: '28px', background: '#ffffff', color: '#151515', fontSize: '17px', fontWeight: 600, textDecoration: 'none' }}>Leave</a>
-                {v.inFlow ? (
+                <button type="button" onClick={v.leave} style={{ display: 'flex', alignItems: 'center', boxSizing: 'border-box', minHeight: '56px', padding: '0 26px', border: '1px solid #cfcfcf', borderRadius: '28px', background: '#ffffff', color: '#151515', fontSize: '17px', fontWeight: 600, fontFamily: 'inherit' }}>Leave</button>
+                {v.isHost ? (
                   <button type="button" onClick={v.again} style={{ minHeight: '56px', padding: '0 30px', border: 0, borderRadius: '28px', background: '#151515', color: '#ffffff', fontFamily: 'inherit', fontSize: '17px', fontWeight: 700 }}>Play again</button>
                 ) : null}
-                {v.alone ? (
-                  <a href="#/lobby" style={{ display: 'flex', alignItems: 'center', minHeight: '56px', padding: '0 30px', borderRadius: '28px', background: '#151515', color: '#ffffff', fontSize: '17px', fontWeight: 700, textDecoration: 'none' }}>Play again</a>
-                ) : null}
+                {v.isHost ? null : <p role="status" style={{ flexBasis: '100%', margin: '4px 0 0', fontSize: '16px', fontWeight: 600, textAlign: 'center' }}>{v.waiting}</p>}
               </div>
             </div>
           </section>
         ) : null}
         <canvas ref={v.inkRef} aria-hidden="true" style={{ position: 'absolute', inset: 0, zIndex: 3, width: '100%', height: '100%', pointerEvents: 'none' }} />
       </main>
-    
       </div>
     );
   }
