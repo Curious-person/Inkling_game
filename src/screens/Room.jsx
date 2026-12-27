@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useLayoutEffect } from 'react';
 import { SoundKit } from '../engines/sound.js';
 import { Live } from '../lib/live.js';
 import { isRemembered } from '../lib/me.js';
@@ -13,6 +13,12 @@ import './Room.css';
 
 const LINGER = 1800; // ms the finished grid stays, so the last moment can land
 export const NOT_SAVED = 'This browser does not save anything, so a refresh means joining again.';
+
+/* The lobby, the game and the results share one address, so without this a new screen would keep the last one's scroll */
+function Top({ of, round }) {
+  useLayoutEffect(() => { scrollTo(0, 0); }, [of, round]);
+  return null;
+}
 
 /* One room, at "/k7tqmz". It owns the live connection and shows whichever screen the server's state calls for,
    so a refresh puts anyone back where they were. */
@@ -68,6 +74,7 @@ export default class Room extends React.Component {
     const note = live?.lost && live.phase !== 'connecting' ? 'Reconnecting' : live?.note?.text;
     return (
       <div className="screen-room">
+        <Top of={screen?.type} round={screen?.key} />
         {screen ?? <main className="room-wait"><p role="status">{live?.lost ? 'We could not reach the game. Trying again.' : 'Opening the game'}</p></main>}
         <div className="room-note" role="status">{note ? <span key={live.lost ? 'lost' : live.note.key}>{live.lost ? <i aria-hidden="true" /> : null}{note}</span> : null}</div>
       </div>
