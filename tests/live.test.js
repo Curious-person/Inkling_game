@@ -1,5 +1,6 @@
 /* The live server, played by several real WebSocket connections against an in-memory database */
 import assert from 'node:assert/strict';
+import { get } from 'node:http';
 import test, { after, before } from 'node:test';
 import WebSocket from 'ws';
 import { connect, migrate } from '../scripts/db.js';
@@ -103,6 +104,23 @@ test('on Render each visitor has a limit of their own, and elsewhere cf-connecti
       assert.deepEqual([await look('198.51.100.1'), await look('198.51.100.2')], [404, 429]);
     }
   } finally { set(before); await own?.close(); }
+});
+
+test('the health check answers a request from inside Render, which has no visitor address and no origin', async () => {
+  const before = { TRUST_PROXY: process.env.TRUST_PROXY, RENDER: process.env.RENDER };
+  let own;
+  try {
+    Object.assign(process.env, { TRUST_PROXY: '1', RENDER: 'true' });
+    own = createApp({ db, tidyEvery: 1e6 });
+    const port = await own.listen(0, '127.0.0.1');
+    // Not fetch, which does not let us choose the Host header
+    const res = await new Promise((done, failed) => { get({ host: '127.0.0.1', port, path: '/api/health', agent: false, headers: { host: 'inkling-game.onrender.com' } }, done).on('error', failed); });
+    let body = ''; for await (const part of res) body += part;
+    assert.deepEqual([res.statusCode, body], [200, '{"ok":true}']);
+  } finally {
+    for (const [k, v] of Object.entries(before)) if (v === undefined) delete process.env[k]; else process.env[k] = v;
+    await own?.close();
+  }
 });
 
 test('joining: the guest sees the room first, then everyone sees the guest', async () => {

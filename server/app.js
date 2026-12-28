@@ -98,6 +98,8 @@ export function createApp({ db, site = (req, res) => { res.writeHead(404).end();
     try { return Object(JSON.parse(Buffer.concat(parts).toString())); } catch { throw Object.assign(new Error('bad_request'), { status: 400 }); }
   }
   async function api(req, res, path) {
+    // The host asks this to see that the server is up. It comes from inside, so nothing about the visitor is checked
+    if (path === '/api/health' && req.method === 'GET') return reply(res, 200, { ok: true });
     if (path === '/api/rooms' && req.method === 'POST') {
       if (!own(req)) return reply(res, 403, { error: 'wrong_address' });
       const b = await body(req), token = tokenOf(req);

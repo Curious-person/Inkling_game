@@ -75,6 +75,8 @@ npm start                   keeps running
 | `TRUST_PROXY=1` | Set it when the host puts a proxy in front, as most do, so the limit on guessing codes counts visitors and not the proxy. On Render, which sets `RENDER` itself, the visitor is read from `cf-connecting-ip` |
 | `SITE_URL` | The public address. Only needed if the host changes the `Host` header |
 
+If the host asks for a health check path, give it `/api/health`. It answers 200 with `{"ok":true}` while the server runs.
+
 Run exactly one copy: open rooms live in its memory. A restart is fine, because everyone reconnects and carries on.
 
 ## Licenses
