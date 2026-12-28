@@ -9,7 +9,7 @@ const dev = process.argv.includes('--dev');
 let db;
 try {
   const site = dev ? devSite() : builtSite();
-  db = await connect(); // reads .env too
+  db = await connect(); // reads .env.local and .env too
   const added = await migrate(db); if (added.length) console.log(`Applied ${added.join(', ')}`);
   const app = createApp({ db, site });
   await site.attach?.(app.server);

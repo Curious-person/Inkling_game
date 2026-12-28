@@ -84,6 +84,27 @@ test('guessing codes is limited, and says how long to wait', async () => {
   } finally { await app.close(); await open(); }
 });
 
+test('on Render each visitor has a limit of their own, and elsewhere cf-connecting-ip is not believed', async () => {
+  const before = { TRUST_PROXY: process.env.TRUST_PROXY, RENDER: process.env.RENDER };
+  const set = (env) => { for (const [k, v] of Object.entries(env)) if (v === undefined) delete process.env[k]; else process.env[k] = v; };
+  // A server of its own each time, on a new port, so no connection to an earlier one is used again
+  let own, at;
+  const serve = async (env) => { set(env); await own?.close(); own = createApp({ db, tidyEvery: 1e6, lookups: 6 }); at = `http://127.0.0.1:${await own.listen(0, '127.0.0.1')}`; };
+  // The end of x-forwarded-for is Render's own proxy, the same for everybody
+  const look = async (ip, last = '10.0.0.1') => (await fetch(at + '/api/rooms/aaaaaa', { headers: { ...(ip && { 'cf-connecting-ip': ip }), 'x-forwarded-for': `203.0.113.9, ${last}` } })).status;
+  try {
+    await serve({ TRUST_PROXY: '1', RENDER: 'true' });
+    assert.deepEqual([await look('198.51.100.1'), await look('198.51.100.1')], [404, 429]);
+    assert.equal(await look('198.51.100.2'), 404);
+    // Without the header it goes by x-forwarded-for, as before
+    assert.deepEqual([await look(null), await look(null), await look(null, '10.0.0.2')], [404, 429, 404]);
+    for (const env of [{ TRUST_PROXY: '1', RENDER: undefined }, { TRUST_PROXY: undefined, RENDER: 'true' }]) {
+      await serve(env);
+      assert.deepEqual([await look('198.51.100.1'), await look('198.51.100.2')], [404, 429]);
+    }
+  } finally { set(before); await own?.close(); }
+});
+
 test('joining: the guest sees the room first, then everyone sees the guest', async () => {
   const { code, host } = await room([]);
   const mia = await browser(code), look = await mia.next('guest');

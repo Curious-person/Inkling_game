@@ -53,7 +53,7 @@ class Visitor {
   }
 }
 
-export function createApp({ db, site = (req, res) => { res.writeHead(404).end(); }, countdown = '3 seconds', tidyEvery = 3000, pingEvery = 10000, lookups = 60, rooms: newRooms = 20, address = process.env.SITE_URL, proxied = !!process.env.TRUST_PROXY } = {}) {
+export function createApp({ db, site = (req, res) => { res.writeHead(404).end(); }, countdown = '3 seconds', tidyEvery = 3000, pingEvery = 10000, lookups = 60, rooms: newRooms = 20, address = process.env.SITE_URL, proxied = !!process.env.TRUST_PROXY, onRender = !!process.env.RENDER } = {}) {
   const rooms = new Map(), visitors = new Set(), looks = new Budget(lookups), makes = new Budget(newRooms);
   let skew = 0, closing = false, tidying = null;
   const house = {
@@ -83,7 +83,9 @@ export function createApp({ db, site = (req, res) => { res.writeHead(404).end();
 
   // ---------- HTTP ----------
 
-  const ipOf = (req) => (proxied && String(req.headers['x-forwarded-for'] ?? '').split(',').at(-1).trim()) || req.socket.remoteAddress;
+  // Render adds its own proxies to the end of x-forwarded-for, so there the visitor is in cf-connecting-ip.
+  // Anywhere else a visitor could write that header themselves, so it is not believed
+  const ipOf = (req) => (proxied && onRender && String(req.headers['cf-connecting-ip'] ?? '').trim()) || (proxied && String(req.headers['x-forwarded-for'] ?? '').split(',').at(-1).trim()) || req.socket.remoteAddress;
   const own = (req) => {
     const from = req.headers.origin; if (!from) return false;
     try { const { host } = new URL(from); return host === req.headers.host || (!!address && host === new URL(address).host); } catch { return false; }

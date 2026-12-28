@@ -3,7 +3,7 @@
 Postgres 15 or newer. The live server applies new migrations when it starts. It runs three ways from the same files:
 
 - **On your computer, no setup:** `npm run db:setup` uses PGlite, a real Postgres inside Node, and saves to `.data/`. Only one program can have it open at a time.
-- **Your own server:** put `DATABASE_URL` in `.env` and start the server or run `npm run db:setup`.
+- **Your own server:** put `DATABASE_URL` in `.env` (or `.env.local`, where the Neon CLI writes it and which wins) and start the server or run `npm run db:setup`.
 - **By hand:** run `database/inkling.sql` on an empty database.
 
 `database/migrations/` is the source: `001_tables.sql`, `002_rules.sql`, `003_starter_data.sql`, `004_live_server.sql`. `inkling.sql` is all of them joined together by `npm run db:bundle`.

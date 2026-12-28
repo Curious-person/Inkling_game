@@ -11,7 +11,8 @@ const DIR = at('../database/migrations/'), LOCK = at('../.data/in-use');
    - DATABASE_URL set: that Postgres server, through a pool that replaces dropped connections
    Pass { memory: true } for an empty, throwaway database. */
 export async function connect({ memory = false } = {}) {
-  try { process.loadEnvFile(at('../.env')); } catch { /* no .env file is fine */ }
+  // The first value wins, so .env.local, where the Neon CLI writes, goes before .env
+  for (const file of ['../.env.local', '../.env']) try { process.loadEnvFile(at(file)); } catch { /* no such file is fine */ }
   const url = !memory && process.env.DATABASE_URL;
   if (url) {
     const pool = new pg.Pool({ connectionString: url, max: 10, connectionTimeoutMillis: 10000, idleTimeoutMillis: 30000, keepAlive: true });

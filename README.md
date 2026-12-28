@@ -41,6 +41,8 @@ npm test            check the grids, every game rule and the live server
 
 To use your own Postgres 15 or newer, such as Supabase, copy `.env.example` to `.env`, fill in `DATABASE_URL`, and start the server. Or paste [database/inkling.sql](database/inkling.sql) into its SQL editor. Do one or the other, not both.
 
+For Neon, `neon link` and `neon env pull` write `DATABASE_URL` to `.env.local`, which is read before `.env`. Remove `.env.local` to go back to the local database.
+
 ## What is in here
 
 ```
@@ -70,7 +72,7 @@ npm start                   keeps running
 |---|---|
 | `PORT` | The port to listen on. Most hosts set it |
 | `DATABASE_URL` | A Postgres database. Without it, rooms are kept in `.data/`, which needs a disk that survives a restart |
-| `TRUST_PROXY=1` | Set it when the host puts a proxy in front, as most do, so the limit on guessing codes counts visitors and not the proxy |
+| `TRUST_PROXY=1` | Set it when the host puts a proxy in front, as most do, so the limit on guessing codes counts visitors and not the proxy. On Render, which sets `RENDER` itself, the visitor is read from `cf-connecting-ip` |
 | `SITE_URL` | The public address. Only needed if the host changes the `Host` header |
 
 Run exactly one copy: open rooms live in its memory. A restart is fine, because everyone reconnects and carries on.
