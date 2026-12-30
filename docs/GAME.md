@@ -46,7 +46,6 @@ Time is 3, 5 or 10 minutes.
 ## Still undecided
 
 - **Show or hide the word list.** Built with words showing. The suggestion is to keep that and add a switch in Setup that shows only word lengths.
-- **How to play.** The menu has placeholders where the demos go.
 - **More words.** Each theme has 18, exactly one Large game, so a second game repeats words: half of them on Medium, all of them on Large. The plan is to fill the pool from the Datamuse API. Check its current terms, limits and key requirement first, and review words before they go in.
 - **The web address** and where it is hosted. What a host needs is in the README.
 - **Teams mode.**

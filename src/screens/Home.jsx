@@ -2,6 +2,7 @@ import React from 'react';
 import * as HeroPen from '../engines/hero-pen.js';
 import { SoundKit } from '../engines/sound.js';
 import Brand from '../lib/Brand.jsx';
+import HowDemo from '../lib/HowDemo.jsx';
 import JoinGame from '../lib/JoinGame.jsx';
 import SoundButton from '../lib/SoundButton.jsx';
 import { goTo } from '../lib/route.js';
@@ -10,12 +11,12 @@ import './Home.css';
 const MODES = [
   { id: 'race', name: 'Race', note: 'Multiplayer, timed', steps: [
     ['Set up', 'Pick a theme and a timer.', 'The host chooses the word theme, the grid size and the time limit.'],
-    ['Invite', 'Share the link with friends.', 'They join with just a nickname. Up to 8 people can play.'],
+    ['Invite', 'Share the link with friends.', 'They pick a nickname and a picture. Up to 8 people can play.'],
     ['Hunt', 'Drag across a word to claim it.', 'Everyone sees your highlight live. The first to finish a word gets it.'],
-    ['Win', 'Find the most words.', 'Every word is worth one point. When time runs out, the top score wins.']] },
+    ['Win', 'Find the most words.', 'One point a word. The game ends when time runs out or every word is found.']] },
   { id: 'coop', name: 'Co-op', note: 'One team, timed', steps: [
     ['Set up', 'Pick a theme and a timer.', 'The host chooses the word theme, the grid size and the time limit.'],
-    ['Invite', 'Share the link with friends.', 'They join with just a nickname. Up to 8 people can play.'],
+    ['Invite', 'Share the link with friends.', 'They pick a nickname and a picture. Up to 8 people can play.'],
     ['Hunt', 'Split up and search together.', 'Watch where your friends are looking and cover the rest of the grid.'],
     ['Win', 'Clear the grid in time.', 'Find every word before time runs out and you all win.']] },
   { id: 'teams', name: 'Teams', note: 'Coming later', steps: [
@@ -83,7 +84,7 @@ export default class Home extends React.Component {
       modes: MODES.map((m, i) => ({ name: m.name, on: String(i === s.mode), pick: () => this.setState({ mode: i, step: 0 }) })),
       modeName: mode.name, modeNote: mode.note, detail: step[2],
       stepId: 'how-step-' + (s.step + 1), stepCount: 'Step ' + (s.step + 1) + ' of ' + mode.steps.length,
-      demoKey: mode.id + '-' + (s.step + 1), demoText: 'Demo placeholder: ' + mode.name + ', ' + step[0].toLowerCase(),
+      demoMode: mode.id, demoStep: s.step,
       marked: s.letters > 0 && !s.holding,
       status: s.done ? 'You highlighted the whole name.' : ''
     };
@@ -112,7 +113,7 @@ export default class Home extends React.Component {
                     <div id="how-demo" role="tabpanel" aria-labelledby={v.stepId} style={{ flex: '1.35 1 280px', boxSizing: 'border-box', display: 'flex', flexDirection: 'column', gap: '12px', padding: '16px', borderRadius: '12px', background: '#f3f3f3' }}>
                       <div style={{ display: 'flex', alignItems: 'center', gap: '9px', fontSize: '14px' }}><span aria-hidden="true" style={{ width: '18px', height: '18px', borderRadius: '50%', background: v.red }} /><span style={{ fontWeight: 700 }}>{v.modeName}</span><span style={{ color: '#636363', fontWeight: 500 }}>{v.stepCount}</span></div>
                       <p style={{ margin: 0, minHeight: '42px', fontSize: '15px', lineHeight: 1.4, fontWeight: 500 }}>{v.detail}</p>
-                      <div data-demo={v.demoKey} style={{ flex: '1 0 150px', boxSizing: 'border-box', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '16px', borderRadius: '12px', background: '#ffffff', boxShadow: '0 1px 4px rgba(0, 0, 0, 0.06)', color: '#636363', fontSize: '13px', fontWeight: 600, textAlign: 'center' }}>{v.demoText}</div>
+                      <div style={{ overflow: 'hidden', borderRadius: '12px', background: '#ffffff', boxShadow: '0 1px 4px rgba(0, 0, 0, 0.06)' }}><HowDemo key={v.demoMode + v.demoStep} mode={v.demoMode} step={v.demoStep} /></div>
                     </div>
                   </div>
                   <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '4px 12px', padding: '8px 20px 8px 22px', borderTop: '1px solid #e9e9e9', fontSize: '14px' }}>

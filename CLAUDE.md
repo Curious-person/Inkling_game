@@ -53,6 +53,7 @@ There is no linter or type checker.
 - `src/lib/Brand.jsx` is the logo in every header. It shows `public/favicon.svg`, which is also the tab icon.
 - `public/loading.js` is the loading screen. It runs before the bundle, so it has no imports. Home is built behind it and calls `onReady` once its pen is drawn; every other screen starts after it, and `Ready` in `App.jsx` tells it to leave. If a screen cannot load or crashes, `fail()` shows a message with a Try again button. It repeats the shapes in `public/favicon.svg`; a test fails if they differ.
 - `src/engines/sound.js` plays the sound effects and music. Each screen asks for its track when it mounts; asking for the one already on changes nothing. Browsers block sound until the first click or key press, so a refreshed page is silent at first.
+- `src/lib/HowDemo.jsx` draws the How to play demos and `src/engines/how-demo.js` moves them. If Setup, the lobby, the game or the results change their look or rules, check them too. Pass `at={2.5}` to hold one at that second. `src/lib/how-board.js` has their letters, and a test fails if a word is not in them.
 - `src/lib/JoinGame.jsx` is the Join a game window, and `src/engines/join-octopus.js` its animation.
 
 ## Has to stay true

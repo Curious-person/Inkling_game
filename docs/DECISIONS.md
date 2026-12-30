@@ -48,6 +48,8 @@ What was decided while designing Inkling, and why, so nobody has to explain it t
 
 **Practice friends.** `npm run friends` replaces the old sample addresses such as `#/lobby?guests=7`. They play through the real server, so what they show is real.
 
+**How to play demos.** Short silent loops drawn in code from the same pieces as the real screens, not GIF files: they stay sharp, weigh almost nothing and can change with the game. Race and Co-op have their own hunt and win. Teams shows one still picture, "Coming later", until it exists.
+
 ## Still open
 
 See "Still undecided" in [GAME.md](GAME.md).
@@ -55,4 +57,4 @@ See "Still undecided" in [GAME.md](GAME.md).
 ## Suggested order from here
 
 1. Put it online: choose a host and an address.
-2. The How to play demos, and more words per theme.
+2. More words per theme.

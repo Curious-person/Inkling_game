@@ -93,6 +93,8 @@ Marker, paper, bubbles and wooden keys, plus a small cartoon crowd. Effects are 
 
 **Home.** The name fills the page, with a 3D highlighter lying across it that you can pick up and drag to mark the letters. "How to play" opens on hover or tap. "Join a game" gets a slanted red highlight that sweeps in behind the words, which turn white, on hover or keyboard focus.
 
+**How to play demos.** One loop of 6 to 8 seconds per step, on white, drawn 320 × 176 and scaled as one. You are always red and called "You"; Mia, Jun and Leo are the friends. Only show what the game really does; the one addition is the "You were first" caption, which explains why TIGER is yours. They have no sound. With reduced motion on, each is one still picture without confetti.
+
 **Join a game.** A window over Home. The octopus is at the top, the title and code field below it, one black button at the bottom.
 - The octopus stays red. Its highlighter ink is blue `#46c2ff`, so red can mean "something is wrong" in this window. The same blue marks the code as it is typed. The color is set once, as `INK` in `src/engines/join-octopus.js`.
 - It writes in a loop, writes faster while a code is being checked, shakes its head at a problem, and hops with its arms up when the game is found. With reduced motion on, each of these is one still picture.
