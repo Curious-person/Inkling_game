@@ -14,6 +14,8 @@ What was decided while designing Inkling, and why, so nobody has to explain it t
 
 **Lobby.** A red radar with the host's picture in the middle. Friends appear only as live cursors with their picture and name, never as fixed profiles. A picture is not locked to one side of its cursor. Marker ink fades after 5 seconds. Cancel appears after 1 minute, Continue once one friend has joined.
 
+**Rematch.** After Play again, the lobby lets the host change mode, theme, grid and time, in the same room with the same link. It is not there before the first game, because the host has just chosen in Setup. Every choice is live at once, with no save button, and guests watch it change. Only the host picks, as with starting.
+
 **Game.** Your words on the left, grid in the middle, standings on the right with first place largest, and a floating timer below.
 
 **Results.** The badge uses the winner's highlighter color. Confetti only if you won; otherwise "(name) has won". After 5 seconds it moves to the top three and a list. Co-op has no ranking: confetti, or a message that time ran out.

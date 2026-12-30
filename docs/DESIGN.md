@@ -107,7 +107,7 @@ Marker, paper, bubbles and wooden keys, plus a small cartoon crowd. Effects are 
 
 **Something went wrong.** The octopus, one large title that says what happened, one line of help, and what to do next.
 
-**Lobby.** The host's picture sits in the middle of a red radar, for everyone. Friends are live cursors around it, each with a picture and name in their color. Until they move they rest on a ring, each on their own side. You see your own cursor in your own color. Pictures stay on the side away from the center. Anyone can draw, and ink fades five seconds after they lift the pen.
+**Lobby.** The host's picture sits in the middle of a red radar, for everyone. Friends are live cursors around it, each with a picture and name in their color. Until they move they rest on a ring, each on their own side. You see your own cursor in your own color. Pictures stay on the side away from the center. Anyone can draw, and ink fades five seconds after they lift the pen. Before a rematch the host also gets the four choices from Setup as small cards under the title, and guests see the picks as a list, where a changed one is swiped with red marker for a moment.
 
 **Game.** Your words on the left, the grid in the middle, standings on the right, and a black timer pill floating below. First place is the largest row and each one after is smaller. Friends' cursors step back from the letters you are reading, and their marker shows lightly while they drag. Your ink stays while the server decides, then turns solid or fades. On a phone the grid comes first and the lists follow.
 

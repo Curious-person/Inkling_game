@@ -7,8 +7,11 @@ import { buildBoard } from '../src/lib/board.js';
 const RULES = new Set(['room_full', 'room_not_found', 'room_closed', 'need_two_players', 'not_the_host', 'game_running', 'not_in_this_game', 'game_not_found', 'nickname_missing', 'token_missing']);
 /* The code at the start of a broken rule's message, or null when something else went wrong */
 export const ruleOf = (error) => { const code = String(error?.message).split(':')[0]; return RULES.has(code) ? code : null; };
+/* A setting that does not exist: the database refuses it */
+export const isBadValue = (error) => /^2[23]/.test(error?.code ?? '');
 
-const ROOM = `select r.id, r.code, r.status, r.mode, r.theme_id as theme, t.name as theme_name, r.grid_id as grid, s.size, s.word_count, r.time_limit, r.host_id, r.created_at, clock_timestamp() as now
+const ROOM = `select r.id, r.code, r.status, r.mode, r.theme_id as theme, t.name as theme_name, r.grid_id as grid, s.size, s.word_count, r.time_limit, r.host_id, r.created_at, clock_timestamp() as now,
+  (select count(*)::int from games where room_id = r.id) as rounds
   from rooms r join themes t on t.id = r.theme_id join grid_sizes s on s.id = r.grid_id where r.code = $1`;
 const PEOPLE = `select p.id, p.nickname as name, p.avatar_id as avatar, c.hex as color, c.text_hex as ink, p.is_connected as here
   from players p join player_colors c on c.slot = p.color_slot where p.room_id = $1 and p.left_at is null order by p.joined_at`;
@@ -41,7 +44,8 @@ export class Room {
   /* Everything a player's screen needs */
   async full() {
     const row = await this.row(), people = await this.db.query(PEOPLE, [row.id]);
-    return { t: 'room', now: this.house.now(), code: row.code, status: row.status, host: row.host_id, madeAt: +row.created_at, settings: this.settings(row), people, game: await this.game(row) };
+    return { t: 'room', now: this.house.now(), code: row.code, status: row.status, host: row.host_id, madeAt: +row.created_at, settings: this.settings(row), people, game: await this.game(row),
+      rounds: row.rounds, pick: { mode: row.mode, theme: row.theme, grid: row.grid, seconds: row.time_limit } };
   }
   async game(row) {
     this.gameId = null;
@@ -157,6 +161,13 @@ export class Room {
       this.tell({ t: 'found', game, ...word(w) });
     }
     if (c.outcome === 'too_late' || (c.outcome === 'found' && !c.words_left)) await this.refresh();
+  }
+  /* Between games the host may change any of the four; what is left out stays as it is */
+  async change(v, { mode, theme, grid, seconds }) {
+    const now = await this.row();
+    await this.db.query('select change_settings($1, $2, $3, $4, $5)', [v.player, mode ?? now.mode, theme ?? now.theme, grid ?? now.grid, seconds ?? now.time_limit]);
+    await this.refresh();
+    v.send({ t: 'settings' });
   }
   async again(v) { await this.db.query('select play_again($1)', [v.player]); this.wakeAt(0); await this.refresh(); }
   async cancel(v) { await this.db.query('select close_room($1)', [v.player]); this.status = 'closed'; this.shut('room_closed'); }

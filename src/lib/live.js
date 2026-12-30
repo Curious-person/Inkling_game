@@ -7,6 +7,7 @@
    live.preview    what the join screen shows, while a guest
    live.subscribe(tell)       after every change
    live.onCursor(tell)        somebody's cursor. Many a second, so it skips the state
+   live.change({ grid: 'm' }) the host picks the next game. live.picked is what the server has not confirmed yet
    live.claim(stroke)         a promise: found, taken, no_word, too_late, not_started or no_answer
    live.now()                 the server's clock */
 import { listNames } from './settings.js';
@@ -24,6 +25,7 @@ export class Live {
     this.code = code; this.phase = 'connecting'; this.lost = false; this.room = null; this.preview = null; this.why = ''; this.wait = 0;
     this.joining = false; this.problem = ''; this.freed = false; this.note = null; this.early = false;
     this.listeners = new Set(); this.cursors = new Set(); this.claims = new Map(); this.n = 0; this.tries = 0;
+    this.picked = {}; this.picking = 0;
     this.offset = 0; this.best = Infinity;
     this.back = () => { if (document.hidden || this.ended) return; if (this.ws?.readyState === 1) this.check(true); else this.connect(); };
     document.addEventListener('visibilitychange', this.back); addEventListener('online', this.back); addEventListener('pageshow', this.back);
@@ -62,7 +64,7 @@ export class Live {
     if (ws !== this.ws) return;
     this.drop();
     for (const answer of this.claims.values()) answer({ outcome: 'no_answer' });
-    this.claims.clear();
+    this.claims.clear(); this.picked = {}; this.picking = 0;
     if (this.closed || this.ended) return;
     this.lost = true; this.joining = false;
     this.retry = setTimeout(() => this.connect(), Math.min(LATEST, SOON * 2 ** this.tries++) * (0.75 + Math.random() * 0.5));
@@ -100,6 +102,7 @@ export class Live {
       return;
     }
     if (m.t === 'claim') { this.claims.get(m.n)?.(m); this.claims.delete(m.n); return; }
+    if (m.t === 'settings') { this.settled(); this.changed(); return; }
     const on = { guest: this.onGuest, room: this.onRoom, people: this.onPeople, found: this.onFound, refused: this.onRefused, no: this.onNo, replaced: this.onEnd, left: this.onEnd }[m.t];
     if (!on) return;
     if (m.t === 'guest' || m.t === 'room') { this.lost = false; this.tries = 0; clearTimeout(this.opening); }
@@ -142,6 +145,7 @@ export class Live {
   onRefused(m) {
     if (this.phase === 'guest') { this.joining = false; this.problem = m.why; return; }
     if (m.to === 'claim') return;
+    if (m.to === 'settings') { this.settled(); if (m.why === 'game_running') return; } // picked just as the game began
     this.say(REFUSED[m.why] ?? REFUSED.server_trouble); this.sync();
   }
   onNo(m) { this.phase = 'no'; this.why = m.why; this.wait = m.wait ?? 0; this.finish(); }
@@ -157,6 +161,12 @@ export class Live {
   }
   start() { this.send({ t: 'start' }); }
   playAgain() { this.send({ t: 'again' }); }
+  /* Your own pick shows at once. When every press is answered, the server's state counts again */
+  change(pick) {
+    if (!this.send({ t: 'settings', ...pick })) return;
+    this.picking++; this.picked = { ...this.picked, ...pick }; this.changed();
+  }
+  settled() { this.picking = Math.max(0, this.picking - 1); if (!this.picking) this.picked = {}; }
   cancel() { return this.send({ t: 'cancel' }); }
   /* Resolves when the server has let go of the place, or after a moment without an answer */
   leave() {

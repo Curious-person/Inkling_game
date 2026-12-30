@@ -8,9 +8,13 @@ import { roomLink } from '../lib/rooms.js';
 import { settingsText } from '../lib/settings.js';
 import Brand from '../lib/Brand.jsx';
 import SoundButton from '../lib/SoundButton.jsx';
+import { STEPS } from './Setup.jsx';
 import './Lobby.css';
 
 const MINUTE = 60000;
+// What the host can change before a rematch: the same choices as in Setup, in fewer words
+const CHOICES = STEPS.filter((s) => s.options).map((s) => ({ key: s.key, name: { mode: 'Mode', grid: 'Grid', time: 'Time' }[s.key] ?? s.name,
+  options: s.options.filter((o) => !o.off).map((o) => ({ id: o.id, name: s.key === 'grid' ? o.big : s.key === 'time' ? o.id + ' min' : o.name })) }));
 /* The lobby, and the countdown to a game. room is the server's state; live is the connection.
    Someone who joins while the others are looking at results waits here too. */
 export default class Lobby extends React.Component {
@@ -27,6 +31,8 @@ export default class Lobby extends React.Component {
       clearTimeout(this.copying); this.copying = setTimeout(() => this.setState({ copied: '' }), ok ? 2600 : 8000);
     };
     this.go = () => this.props.live.start();
+    // Everyone sees a choice as soon as it is made
+    this.pick = (key, id) => this.props.live.change(key === 'time' ? { seconds: id * 60 } : { [key]: id });
   }
   link() { return roomLink(this.props.room.code); }
   age() { return this.props.live.now() - this.props.room.madeAt; }
@@ -73,12 +79,16 @@ export default class Lobby extends React.Component {
     const s = this.state, { room, live } = this.props, host = live.host ?? live.me, me = live.me, others = this.others(), isHost = live.isHost, between = room.status === 'results';
     const here = others.filter((p) => p.here), n = here.length, minute = isHost && s.minute;
     const tint = (a) => 'color-mix(in srgb, ' + RED + ' ' + a + '%, #ffffff)';
+    const pick = { ...room.pick, ...(isHost ? live.picked : null) }, set = { ...pick, time: String(pick.seconds / 60) };
     const out = {};
     for (const k of ['stage', 'radar', 'sweep', 'ink', 'title', 'link', 'go', 'cancel', 'keep', 'big']) out[k + 'Ref'] = this[k + 'Ref'];
     return { ...out,
       link: this.link(), copy: this.copy, copyText: s.copied === 'yes' ? 'Copied' : 'Copy',
       linkNote: s.copied === 'no' ? 'The link is selected. Press Ctrl+C or Cmd+C to copy it.' : room.people.length >= 8 ? 'All 8 places are taken.' : 'Or tell friends the code: ' + room.code.toUpperCase(),
       settings: settingsText(room.settings),
+      // Before the first game everything was just chosen in Setup, so this waits for a rematch
+      again: room.rounds > 0 && room.status !== 'playing',
+      choices: CHOICES.map((c) => ({ ...c, value: c.options.find((o) => o.id === set[c.key])?.name, options: c.options.map((o) => ({ ...o, on: o.id === set[c.key], pick: () => this.pick(c.key, o.id) })) })),
       title: n === 0 ? 'Waiting for friends' : n === 1 ? here[0].name + ' is here' : n + ' friends are here',
       redFaint: tint(5), redSoft: tint(28), redDeep: tint(62),
       radarLabel: 'Radar with ' + host.name + ' in the center' + (room.people.length > 1 ? ' and ' + room.people.filter((p) => p !== host).map((p) => p.name).join(', ') + ' around them' : ''),
@@ -96,7 +106,7 @@ export default class Lobby extends React.Component {
     const v = this.renderVals();
     return (
       <div className="screen-lobby">
-        <main className="lobby" ref={v.stageRef} style={{ position: 'relative', isolation: 'isolate', minHeight: '100vh', overflow: 'hidden', display: 'flex', flexDirection: 'column', background: '#ffffff', color: '#151515', fontFamily: 'Manrope, \'Helvetica Neue\', sans-serif', userSelect: 'none', WebkitUserSelect: 'none', WebkitTouchCallout: 'none' }}>
+        <main className={v.again ? 'lobby again' : 'lobby'} ref={v.stageRef} style={{ position: 'relative', isolation: 'isolate', minHeight: '100vh', overflow: 'hidden', display: 'flex', flexDirection: 'column', background: '#ffffff', color: '#151515', fontFamily: 'Manrope, \'Helvetica Neue\', sans-serif', userSelect: 'none', WebkitUserSelect: 'none', WebkitTouchCallout: 'none' }}>
           <header style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '16px', minHeight: '60px', boxSizing: 'border-box', padding: '8px 40px 8px 20px', borderBottom: '1px solid #e6e6e6' }}>
             <p style={{ margin: 0, display: 'flex', alignItems: 'center', gap: '6px', fontSize: '17px', fontWeight: 700 }}><Brand /><span style={{ color: '#6b6b6b', fontWeight: 500 }}>Lobby</span></p>
             <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
@@ -107,6 +117,30 @@ export default class Lobby extends React.Component {
           <div className="lobby-grid" style={{ flex: 1, boxSizing: 'border-box', display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) auto minmax(0, 1fr)', gridTemplateRows: '1fr auto', gap: '24px 32px', padding: '36px 40px' }}>
             <section style={{ position: 'relative', zIndex: 2, gridColumn: 1, gridRow: 1, maxWidth: '320px', display: 'flex', flexDirection: 'column', gap: '20px' }}>
               <h1 ref={v.titleRef} aria-live="polite" style={{ margin: 0, fontFamily: 'Grandstander, \'Comic Neue\', cursive', fontWeight: 100, fontSize: 'clamp(44px, 4.6vw, 64px)', lineHeight: 1.02, letterSpacing: '-0.02em', textWrap: 'balance' }}>{v.title}</h1>
+              {v.again && !v.guest ? (
+                <div data-ui="true" role="group" aria-labelledby="next-game" style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+                  <h2 id="next-game" style={{ margin: 0, fontSize: '15px', fontWeight: 700 }}>Choose the next game</h2>
+                  {v.choices.map((c) => (
+                    <div key={c.key} role="radiogroup" aria-label={c.name} className={'lobby-pick ' + c.key}>
+                      <span aria-hidden="true">{c.name}</span>
+                      <div>
+                        {c.options.map((o) => (
+                          <label key={o.id} className={o.on ? 'on' : ''}><input type="radio" name={'next-' + c.key} value={o.id} checked={o.on} onChange={o.pick} /><b>{o.name}</b></label>
+                        ))}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              ) : null}
+              {v.again && v.guest ? (
+                <div>
+                  <h2 style={{ margin: '0 0 6px', fontSize: '15px', fontWeight: 700 }}>Next game</h2>
+                  <dl className="lobby-next" aria-live="polite">
+                    {v.choices.map((c) => <div key={c.key}><dt>{c.name}</dt><dd key={c.value}>{c.value}</dd></div>)}
+                  </dl>
+                  <p style={{ margin: '6px 0 0', fontSize: '14px', lineHeight: 1.45, color: '#636363' }}>{v.host} can change these.</p>
+                </div>
+              ) : null}
               <div data-ui="true" style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
                 <label htmlFor="invite" style={{ fontSize: '15px', fontWeight: 700 }}>Share this link</label>
                 <div style={{ display: 'flex', gap: '8px' }}>

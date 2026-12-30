@@ -5,6 +5,7 @@
      hello  { code, token }                  guest    what the join screen shows
      join   { nickname, avatar }             room     the full state; .you is the reader's player id
      start, again, cancel, leave             people   who is here, and who the host is
+     settings { mode, theme, grid, seconds } settings your change is in; everyone got a new room before it
      claim  { n, game, from, to }            found    a word and its place
      at     cursor, ink or drag              claim    { n, outcome }, the answer to a claim
      sync   asks for the full state          at       somebody's cursor
@@ -15,7 +16,7 @@
 import { createServer } from 'node:http';
 import { WebSocketServer } from 'ws';
 import { Budget } from './limits.js';
-import { Room, ruleOf } from './room.js';
+import { Room, isBadValue, ruleOf } from './room.js';
 
 const CODE = /^[a-hjkmnp-z2-9]{6}$/, TOKEN = /^[\w-]{20,100}$/;
 const MISS = 6; // a wrong code costs as much as this many right ones
@@ -112,7 +113,7 @@ export function createApp({ db, site = (req, res) => { res.writeHead(404).end();
         return reply(res, 201, { code: r.room_code });
       } catch (e) {
         if (ruleOf(e)) return reply(res, 400, { error: ruleOf(e) });
-        if (String(e.code).startsWith('23') || String(e.code).startsWith('22')) return reply(res, 400, { error: 'bad_request' }); // a setting that does not exist
+        if (isBadValue(e)) return reply(res, 400, { error: 'bad_request' });
         throw e;
       }
     }
@@ -186,13 +187,14 @@ export function createApp({ db, site = (req, res) => { res.writeHead(404).end();
     if (m.t === 'sync') seated(() => room.refresh(v));
     else if (m.t === 'leave') seated(() => room.leave(v));
     else if (Object.hasOwn(HOST, m.t)) seated(() => room[HOST[m.t]](v));
+    else if (m.t === 'settings' && ['mode', 'theme', 'grid'].every((k) => m[k] === undefined || text(m[k], 20)) && (m.seconds === undefined || Number.isInteger(m.seconds))) seated(() => room.change(v, m));
     else if (m.t === 'claim' && Number.isInteger(m.n) && text(m.game, 40) && pair(m.from) && pair(m.to)) seated(() => room.claim(v, m));
   }
   /* A broken rule or a database problem is told to the one who asked. The room carries on */
   function job(v, what, work) {
     const { room } = v;
     room.run(work).catch((e) => {
-      const why = ruleOf(e); if (!why && !closing) console.error(`"${what}" failed:`, e.message);
+      const why = ruleOf(e) ?? (what === 'settings' && isBadValue(e) ? 'bad_request' : null); if (!why && !closing) console.error(`"${what}" failed:`, e.message);
       if (what === 'hello') { v.room = null; v.close(1011); } else v.send({ t: 'refused', why: why ?? 'server_trouble', to: what });
     }).finally(() => forget(room));
   }

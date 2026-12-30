@@ -209,6 +209,28 @@ test('a whole game: winners by player, then Play again keeps the room', async ()
   for (const b of [...all, waiting]) { const s = await b.next('room', (m) => m.status === 'lobby'); assert.deepEqual([s.code, s.people.length, s.game], [code, 4, null]); }
 });
 
+test('before a rematch the host changes the settings, and everyone sees it', async () => {
+  const { all, host } = await room(), [, mia] = all, first = await play(all);
+  host.send({ t: 'settings', grid: 'm' }); const no = await host.next('refused'); assert.deepEqual([no.why, no.to], ['game_running', 'settings']);
+  for (const w of await places(first)) { host.send(drag(first, w)); await host.next('claim'); }
+  await mia.next('room', (m) => m.status === 'results'); host.send({ t: 'again' });
+  const lobby = await mia.next('room', (m) => m.status === 'lobby');
+  assert.deepEqual([lobby.rounds, lobby.pick], [1, { mode: 'race', theme: 'animals', grid: 's', seconds: 180 }]);
+
+  mia.send({ t: 'settings', grid: 'm' }); assert.equal((await mia.next('refused')).why, 'not_the_host');
+  for (const bad of [{ mode: 'teams' }, { theme: 'nope' }, { grid: 'x' }, { seconds: 7 }, { seconds: 1e12 }]) { host.send({ t: 'settings', ...bad }); const r = await host.next('refused'); assert.deepEqual([r.why, r.to], ['bad_request', 'settings']); }
+  for (const bad of [{ theme: null }, { mode: 1 }, { seconds: '300' }]) host.send({ t: 'settings', ...bad });
+  await host.quiet('settings');
+
+  // Quick presses, then start at once: all of them count
+  for (const pick of [{ mode: 'coop' }, { theme: 'space' }, { grid: 'm' }, { seconds: 600 }]) host.send({ t: 'settings', ...pick });
+  const next = await play(all), seen = await mia.next('room', (m) => m.status === 'lobby' && m.pick.seconds === 600);
+  assert.deepEqual(seen.pick, { mode: 'coop', theme: 'space', grid: 'm', seconds: 600 });
+  assert.deepEqual(seen.settings, { mode: 'coop', theme: 'Space', size: 12, words: 12, seconds: 600 });
+  for (let i = 0; i < 4; i++) await host.next('settings');
+  assert.deepEqual([next.mode, next.size, next.words.length, next.endsAt - next.startsAt], ['coop', 12, 12, 600000]);
+});
+
 test('someone who is not the host cannot start, cancel or play again', async () => {
   const { all, code } = await room();
   for (const t of ['start', 'again', 'cancel']) { all[1].send({ t }); const no = await all[1].next('refused'); assert.deepEqual([no.why, no.to], ['not_the_host', t]); }

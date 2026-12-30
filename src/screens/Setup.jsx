@@ -14,7 +14,8 @@ import { goTo } from '../lib/route.js';
 import './Setup.css';
 
 const theme = (id, words) => ({ id: id.toLowerCase(), name: id, words, text: words.slice(0, 3).map((w) => w.toLowerCase()).join(', ') });
-const STEPS = [
+// The lobby offers the first four again before a rematch
+export const STEPS = [
   { key: 'mode', name: 'Game mode', question: 'How do you want to play?', help: 'Both modes are live and timed, for up to 8 players.', options: [
     { id: 'race', name: 'Race', text: 'Find the most words. Each one is worth a point.', note: 'The most words found wins' },
     { id: 'coop', name: 'Co-op', text: 'Clear the whole grid together before time runs out.', note: 'Everyone clears the grid together' },

@@ -7,4 +7,30 @@
   @media (max-width:640px){.lobby-badge{transform:scale(.72);transform-origin:0 0}.lobby-host{transform:scale(.72)}.lobby-host span{font-size:22px!important}}
   /* The radar may be wider than the stacked column above */
   .lobby-dish{max-width:none!important}
+  /* Before a rematch. A chosen one looks as it does in Setup: dark outline, red marker over the name */
+  .lobby-pick{display:grid;grid-template-columns:52px minmax(0,1fr);align-items:center;font-size:14px;font-weight:600}
+  .lobby-pick>span{color:#636363}
+  .lobby-pick>div{display:flex;gap:6px}
+  .lobby-pick.theme{grid-template-columns:minmax(0,1fr);gap:6px}
+  .lobby-pick.theme>div{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
+  .lobby-pick label{position:relative;flex:1;display:flex;align-items:center;justify-content:center;box-sizing:border-box;min-height:44px;border:1px solid #cfcfcf;border-radius:12px;background:#fff;cursor:pointer}
+  .lobby-pick label:hover{border-color:#8a8a8a}
+  .lobby-pick label.on{border-color:#151515;box-shadow:inset 0 0 0 1px #151515}
+  .lobby-pick label:has(input:focus-visible){outline:3px solid #d92818;outline-offset:3px}
+  .lobby-pick input{position:absolute;width:1px;height:1px;margin:0;opacity:0}
+  .lobby-pick b{position:relative;z-index:0;font-weight:600;white-space:nowrap;transition:color .2s}
+  .lobby-pick b::before,.lobby-next dd::before{content:'';position:absolute;z-index:-1;inset:-1px -5px;border-radius:2px;background:#d92818;transform:skewX(-12deg) scaleX(0);transform-origin:0 50%;transition:transform .3s cubic-bezier(.6,0,.3,1)}
+  .lobby-pick .on b{color:#fff}
+  .lobby-pick .on b::before{transform:skewX(-12deg)}
+  .lobby-next{margin:0;font-size:16px}
+  .lobby-next div{display:flex;align-items:center;min-height:34px}
+  .lobby-next dt{width:72px;color:#636363;font-size:15px}
+  .lobby-next dd{position:relative;z-index:0;margin:0;font-weight:600}
+  /* A changed value is marked for a moment, so guests notice */
+  .lobby-next dd::before{background:#d92818;opacity:.35;animation:lobby-mark 1.6s ease-out}
+  @media (max-width:1140px){.again .lobby-go{order:0}}
+  /* The choices need 280px beside the radar, and make the page taller than a short window: Continue stays in view */
+  @media (min-width:1141px){.again{overflow:clip!important}.again .lobby-dish{width:min(calc(100vh - 140px),740px,calc(100vw - 704px))!important}.again .lobby-go{grid-row:1/span 2!important;position:sticky!important;bottom:24px}}
+  @media (prefers-reduced-motion:reduce){.lobby-pick b,.lobby-pick b::before{transition:none}.lobby-next dd::before{animation:none}}
 }
+@keyframes lobby-mark{0%{transform:skewX(-12deg) scaleX(0);transform-origin:0 50%}25%,60%{transform:skewX(-12deg) scaleX(1);transform-origin:0 50%}61%{transform:skewX(-12deg) scaleX(1);transform-origin:100% 50%}100%{transform:skewX(-12deg) scaleX(0);transform-origin:100% 50%}}

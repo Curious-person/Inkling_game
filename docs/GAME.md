@@ -41,7 +41,7 @@ Time is 3, 5 or 10 minutes.
 - One browser is one player. The newest tab plays, and the older one offers to take over.
 - A room closes ten minutes after it empties.
 
-**Again.** The host starts it, and everyone goes back to the lobby. It keeps the same people and link. Words the room has not had yet come first.
+**Again.** The host starts it, and everyone goes back to the lobby. It keeps the same people and link. In the lobby the host can then change the mode, theme, grid and time, starting from the last game's; everyone sees each choice as it is made. Words the room has not had yet come first.
 
 ## Still undecided
 
